@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محادثة GPT</title>
+<style>
+  :root { --bg:#f6f6f4; --panel:#fff; --text:#1b1b1b; --muted:#6b6b6b; --line:#e3e3df; --me:#1b1b1b; --meText:#fff; --accent:#10a37f; --err:#c62828; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141414; --panel:#1e1e1e; --text:#ececec; --muted:#9a9a9a; --line:#2e2e2e; --me:#ececec; --meText:#141414; }
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.7 system-ui, "Segoe UI", Tahoma, sans-serif; display:flex; flex-direction:column; }
+  header { display:flex; gap:10px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; flex:1; }
+  select, button, textarea { font:inherit; color:inherit; }
+  select { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:6px 8px; max-width:220px; }
+  .btn { background:transparent; border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; }
+  #status { font-size:13px; color:var(--muted); width:100%; }
+  #status.err { color:var(--err); }
+  main { flex:1; overflow-y:auto; padding:16px; }
+  .wrap { max-width:780px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
+  .msg { padding:10px 14px; border-radius:14px; white-space:pre-wrap; word-wrap:break-word; max-width:90%; }
+  .user { align-self:flex-start; background:var(--me); color:var(--meText); }
+  .assistant { align-self:flex-end; background:var(--panel); border:1px solid var(--line); }
+  .assistant.err { color:var(--err); }
+  .empty { text-align:center; color:var(--muted); margin-top:20vh; }
+  form { border-top:1px solid var(--line); background:var(--panel); padding:12px 16px; }
+  .row { max-width:780px; margin:0 auto; display:flex; gap:8px; align-items:flex-end; }
+  textarea { flex:1; resize:none; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px 12px; min-height:46px; max-height:200px; }
+  #send { background:var(--accent); color:#fff; border:0; border-radius:12px; padding:10px 18px; cursor:pointer; }
+  #send:disabled { opacity:.5; cursor:default; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 محادثة GPT</h1>
+  <select id="model" title="النموذج"></select>
+  <button class="btn" id="newChat" type="button">محادثة جديدة</button>
+  <div id="status">جارٍ الاتصال…</div>
+</header>
+<main><div class="wrap" id="log"><div class="empty">اكتب أي سؤال أو طلب للبدء</div></div></main>
+<form id="form">
+  <div class="row">
+    <textarea id="input" rows="1" placeholder="اكتب رسالتك… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+    <button id="send" type="submit">إرسال</button>
+  </div>
+</form>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const log = $('log'), input = $('input'), send = $('send'), modelSel = $('model'), statusEl = $('status');
+  let history = [];
+
+  function setStatus(text, isErr) { statusEl.textContent = text; statusEl.className = isErr ? 'err' : ''; }
+
+  function add(role, text, err) {
+    log.querySelector('.empty')?.remove();
+    const div = document.createElement('div');
+    div.className = `msg ${role}${err ? ' err' : ''}`;
+    div.textContent = text;
+    log.appendChild(div);
+    div.scrollIntoView({ block: 'end' });
+    return div;
+  }
+
+  async function init() {
+    try {
+      const r = await (await fetch('/api/gpt/status')).json();
+      if (!r.ok) { setStatus(r.error, true); send.disabled = true; return; }
+      for (const id of r.models) modelSel.add(new Option(id, id, false, id === r.model));
+      if (!r.models.includes(r.model)) modelSel.add(new Option(r.model, r.model, true, true));
+      setStatus('✅ متصل بحساب OpenAI الخاص بك');
+    } catch { setStatus('تعذّر الاتصال بالخادم. تأكد أن npm start يعمل.', true); }
+  }
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || send.disabled) return;
+    input.value = ''; input.style.height = '';
+    add('user', text);
+    history.push({ role: 'user', content: text });
+    send.disabled = true;
+    const pending = add('assistant', '…');
+    try {
+      const res = await fetch('/api/gpt/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history, model: modelSel.value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'خطأ غير معروف');
+      pending.textContent = data.text;
+      history.push({ role: 'assistant', content: data.text });
+    } catch (err) {
+      history.pop();
+      pending.textContent = '❌ ' + err.message; pending.classList.add('err');
+    } finally { send.disabled = false; input.focus(); }
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); }
+  });
+  input.addEventListener('input', () => { input.style.height = ''; input.style.height = input.scrollHeight + 'px'; });
+  $('newChat').addEventListener('click', () => {
+    history = []; log.innerHTML = '<div class="empty">محادثة جديدة — اكتب سؤالك</div>'; input.focus();
+  });
+  init();
+</script>
+</body>
+</html>

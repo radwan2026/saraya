@@ -1,3 +1,8 @@
 node_modules/
 npm-debug.log*
 .DS_Store
+
+# مفاتيح سرية — لا تُرفع أبداً
+.env
+.env.*
+!.env.example

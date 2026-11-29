@@ -8,6 +8,9 @@ import config from './config.js';
 import { Game } from './src/game.js';
 import { TikTokSource } from './src/tiktok.js';
 import { DemoBots } from './src/demo.js';
+import { loadEnv, hasApiKey, chat, listModels, defaultModel } from './src/openai.js';
+
+loadEnv();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -30,6 +33,38 @@ const DEMO = Boolean(args.demo || process.env.DEMO === '1' || config.demo);
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/admin', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+
+// ---- محادثة GPT العامة: صفحة /chat ----
+// يُسمح فقط من نفس الجهاز حتى لا يستهلك أحد على الشبكة رصيدك
+const localOnly = (req, res, next) => {
+  const ip = req.socket.remoteAddress || '';
+  if (['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) return next();
+  res.status(403).send('محادثة GPT متاحة فقط من نفس الجهاز.');
+};
+app.use(['/chat', '/api/gpt'], localOnly);
+app.use('/api', express.json({ limit: '1mb' }));
+app.get('/chat', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'chat.html')));
+app.get('/api/gpt/status', async (_req, res) => {
+  if (!hasApiKey()) return res.json({ ok: false, error: 'لم يُعثر على المفتاح. أنشئ ملف .env وفيه: OPENAI_API_KEY=sk-...' });
+  try {
+    const [models, model] = await Promise.all([listModels(), defaultModel()]);
+    res.json({ ok: true, models, model });
+  } catch (err) {
+    res.json({ ok: false, error: err.message });
+  }
+});
+app.post('/api/gpt/chat', async (req, res) => {
+  const { messages, model, instructions } = req.body || {};
+  if (!Array.isArray(messages) || !messages.length) return res.status(400).json({ error: 'لا توجد رسائل' });
+  const clean = messages
+    .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .slice(-40);
+  try {
+    res.json(await chat(clean, { model, instructions }));
+  } catch (err) {
+    res.status(502).json({ error: err.message });
+  }
+});
 
 const server = http.createServer(app);
 const io = new Server(server);
@@ -94,6 +129,7 @@ server.listen(PORT, () => {
   console.log('==============================================');
   console.log(` شاشة اللعبة (للـ OBS / LIVE Studio): ${base}/`);
   console.log(` لوحة التحكم:                        ${base}/admin`);
+  console.log(` محادثة GPT:                         ${base}/chat${hasApiKey() ? '' : '  (أضف OPENAI_API_KEY في ملف .env)'}`);
   console.log('');
   if (DEMO) {
     console.log(' وضع التجربة مفعّل: سيتم توليد لاعبين وهميين.');
