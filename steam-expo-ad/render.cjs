@@ -1,4 +1,4 @@
-// Usage: node render.js out.mp4  (needs Playwright + ffmpeg)
+// Usage: node render.cjs out.mp4  (needs Playwright + ffmpeg); then mux music.wav (see README)
 const {chromium}=require('playwright');const {spawn}=require('child_process');
 (async()=>{
  const out=process.argv[2], fps=30;

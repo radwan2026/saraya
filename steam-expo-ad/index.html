@@ -158,7 +158,7 @@ body.render #stage{transform:none!important}
 /* ===== Scene 5: event ===== */
 .s5kick{top:190px;font-size:44px;font-weight:900;color:#c4b5fd;letter-spacing:1px}
 .s5title{top:270px;font-size:120px;line-height:1.1}
-.card{left:80px;right:80px;top:650px;border-radius:44px;padding:60px 50px 56px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
+.card{left:80px;right:80px;top:760px;border-radius:44px;padding:60px 50px 56px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
   border:2px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);box-shadow:0 40px 100px rgba(0,0,0,.45)}
 .card .lbl{font-size:34px;font-weight:800;color:#c4b5fd}
 .card .val{font-size:56px;font-weight:900;line-height:1.35;margin-top:6px}
@@ -167,7 +167,10 @@ body.render #stage{transform:none!important}
 .logos .x{font-size:60px;font-weight:300;color:#c4b5fd}
 .logos img.lp{height:190px}
 .logos img.st{height:180px}
-.cta{top:1480px}
+.cta{top:1500px}
+.when{top:580px;display:flex;justify-content:center;gap:20px;direction:rtl}
+.when .chip{font-size:35px;padding:14px 28px;background:rgba(227,181,5,.14);border-color:rgba(227,181,5,.75)}
+.when .chip b{color:var(--gold)}
 .cta .btn{display:inline-flex;align-items:center;gap:22px;background:var(--gold);color:#22094f;padding:30px 60px;border-radius:999px;font-weight:900;font-size:52px;
   animation:pulse 1.4s ease-in-out 21s 3 both}
 .cta .btn .code{font-family:Cairo;font-size:42px;font-weight:700;opacity:.85}
@@ -266,7 +269,11 @@ body.render #stage{transform:none!important}
   <section class="scene" id="s5" data-start="19.6" data-end="24.2">
     <div class="abs center s5kick" style="animation:fadeUp .5s ease-out 19.7s both">✦ موعدنا ✦</div>
     <div class="abs center h1 s5title glowtxt" style="animation:slamIn .6s ease-out 19.85s both">معرض وملتقى ليبيا<br><span class="gold">للاتصالات والتقنية</span></div>
-    <div class="abs card" style="animation:fadeUp .6s ease-out 20.4s both">
+    <div class="abs center when">
+      <span class="chip" style="animation:pop .45s cubic-bezier(.2,1.5,.4,1) 20.25s both">🗓️ <b>14 – 19</b> ديسمبر 2026</span>
+      <span class="chip" style="animation:pop .45s cubic-bezier(.2,1.5,.4,1) 20.45s both">📍 معرض طرابلس الدولي</span>
+    </div>
+    <div class="abs card" style="animation:fadeUp .6s ease-out 20.6s both">
       <div style="text-align:center">
         <div class="lbl">نشارك ضمن</div>
         <div class="val">جناح الشركة القابضة للاتصالات</div>
