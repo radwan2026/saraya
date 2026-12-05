@@ -1,0 +1,152 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;font-family:T,sans-serif;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+ background:radial-gradient(120% 70% at 70% 10%,#fff6ea 0%,#f3e6d4 45%,#e9d6bd 100%)}
+.abs{position:absolute}
+.gold{background:linear-gradient(90deg,#b8862f,#ecd18a 45%,#c9973a 70%,#f1d995);}
+/* light rays */
+.rays{inset:-200px;background:repeating-linear-gradient(115deg,rgba(255,255,255,0) 0 90px,rgba(255,250,235,.35) 90px 140px,rgba(255,255,255,0) 140px 260px);
+ mix-blend-mode:soft-light;animation:rays 19s linear both}
+@keyframes rays{from{transform:translateX(-120px)}to{transform:translateX(120px)}}
+/* logo lockup */
+#lock{top:80px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:26px;animation:fadeDown .9s .3s cubic-bezier(.2,.8,.2,1) both}
+#lock img{height:110px}
+#lock .bar{width:3px;height:96px;background:#1d2a44;opacity:.8}
+#lock .nm{direction:rtl;text-align:right;color:#16233d;line-height:1.1}
+#lock .ar{font-size:50px;font-weight:700}
+#lock .en{font-size:40px;font-weight:500;direction:ltr;text-align:left}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
+/* glasses */
+#hero{top:250px;left:0;width:1080px;height:600px;overflow:hidden;
+ -webkit-mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent);
+ animation:heroIn 1.4s 0s cubic-bezier(.2,.8,.2,1) both}
+#hero .wrap{position:absolute;left:-290px;top:70px;width:1420px;height:447px;animation:kb 15.5s linear both;transform-origin:60% 50%}
+#hero img{width:100%;height:100%;object-fit:cover}
+#shine{position:absolute;top:0;left:0;width:260px;height:620px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);
+ mix-blend-mode:overlay;animation:shine 1.6s 1.2s ease-in-out both}
+@keyframes shine{from{transform:translateX(-300px) skewX(-15deg)}to{transform:translateX(1300px) skewX(-15deg)}}
+@keyframes heroIn{from{opacity:0;transform:scale(1.15)}to{opacity:1;transform:none}}
+@keyframes kb{from{transform:scale(1) translateX(0)}to{transform:scale(1.14) translateX(-30px)}}
+/* text blocks */
+.txt{left:60px;right:60px;text-align:center}
+.ar1{direction:rtl;font-weight:800;color:#1b1b1d}
+.en1{font-weight:500;color:#2a2a2d}
+#h1{top:1060px;animation:inUp .8s 1.1s cubic-bezier(.2,.8,.2,1) both, outUp .5s 3.6s ease-in forwards}
+#h1 .ar1{font-size:124px;line-height:1.2}
+#h1 .en1{font-size:62px;margin-top:10px}
+#h1 .ln{width:220px;height:5px;margin:40px auto 0;border-radius:3px}
+@keyframes inUp{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+@keyframes outUp{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-50px)}}
+@keyframes out{to{opacity:0}}
+/* search bar */
+#search{top:880px;left:50px;width:980px;height:150px;border-radius:80px;padding:4px;
+ box-shadow:0 18px 50px rgba(120,80,20,.25);animation:barIn .8s 3.9s cubic-bezier(.2,1.2,.3,1) both}
+#search .in{width:100%;height:100%;border-radius:76px;background:linear-gradient(#fffdf9,#f6efe4);display:flex;align-items:center;padding:0 38px;gap:24px}
+@keyframes barIn{from{opacity:0;transform:translateY(80px) scaleX(.6)}to{opacity:1;transform:none}}
+#search .q{flex:none}
+#search .t{flex:1;display:flex;align-items:center;justify-content:center;gap:22px;white-space:nowrap}
+#search .tar{direction:rtl;font-size:66px;font-weight:800;color:#111;animation:typeR 1.1s 4.6s steps(9,end) both}
+#search .sep{width:4px;height:70px;background:#111;animation:pop .3s 5.7s both}
+#search .ten{font-size:58px;font-weight:700;color:#111;animation:typeL 1s 5.8s steps(17,end) both}
+@keyframes typeR{from{clip-path:inset(-20px 0 -20px 100%)}to{clip-path:inset(-20px 0 -20px 0)}}
+@keyframes typeL{from{clip-path:inset(-20px 100% -20px 0)}to{clip-path:inset(-20px 0 -20px 0)}}
+#search .vb{width:3px;height:84px;background:#c9973a}
+#pin{animation:pinDrop .8s 6.7s cubic-bezier(.3,1.6,.5,1) both;transform-origin:50% 100%}
+@keyframes pinDrop{from{opacity:0;transform:translateY(-140px) scale(.6)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+/* cities */
+#ask{top:1070px;animation:inUp .7s 7.4s cubic-bezier(.2,.8,.2,1) both, out .4s 12.2s ease-in forwards}
+#ask .ar1{font-size:84px}
+#ask .en1{font-size:46px;margin-top:6px}
+#chips{top:1270px;left:40px;right:40px;display:flex;flex-wrap:wrap;justify-content:center;gap:18px 22px;direction:rtl;animation:out .4s 12.2s ease-in forwards}
+.chip{display:flex;align-items:center;gap:12px;padding:12px 28px 10px;border-radius:50px;background:#1c1c1f;color:#fff;font-size:42px;font-weight:700;
+ box-shadow:0 10px 26px rgba(0,0,0,.22);border:2px solid #c9973a;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.chip small{font-size:30px;font-weight:500;color:#e6c77a;direction:ltr}
+.chip svg{flex:none}
+#help{top:1640px;animation:inUp .7s 10.4s cubic-bezier(.2,.8,.2,1) both, out .4s 12.2s ease-in forwards}
+#help .ar1{font-size:62px}
+#help .en1{font-size:38px;margin-top:8px}
+/* DM */
+#dmwrap{top:1180px;left:50px;width:980px;animation:dmIn .8s 12.6s cubic-bezier(.2,1.3,.4,1) both;transform-origin:20% 100%}
+@keyframes dmIn{from{opacity:0;transform:scale(.4) rotate(-6deg)}to{opacity:1;transform:none}}
+#dm{height:230px;border-radius:120px;padding:5px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+#dm .in{height:100%;border-radius:116px;background:linear-gradient(#2a2a2e,#141416);display:flex;align-items:center;padding:0 50px;gap:30px;white-space:nowrap;color:#fff}
+#dm .tx{flex:1;text-align:center}
+#dm .tx .a{direction:rtl;font-size:56px;font-weight:700}
+#dm .tx .e{font-size:56px;font-weight:500;margin-top:4px}
+#dm svg{flex:none}
+#dm .vb{width:3px;height:120px;background:#c9973a;opacity:.8}
+#tail{position:absolute;left:110px;top:222px;width:70px;height:70px;background:#1a1a1c;border:5px solid #d8b563;border-top:none;border-right:none;
+ transform:skewY(-35deg) rotate(-10deg);border-bottom-left-radius:12px;clip-path:polygon(0 0,100% 0,0 100%)}
+#plane{animation:fly 1.4s 13.8s cubic-bezier(.5,0,.8,.4) both}
+@keyframes fly{0%{transform:none;opacity:1}20%{transform:translate(-10px,8px) rotate(4deg)}100%{transform:translate(520px,-620px) rotate(-18deg) scale(.6);opacity:0}}
+#plane2{opacity:0;animation:pop .4s 15s both}
+#tap{top:1500px;left:0;right:0;text-align:center;direction:rtl;font-size:46px;font-weight:700;color:#7a5a1d;animation:inUp .6s 13.4s both}
+#tap span{display:inline-block;animation:pulse 1s 13.4s ease-in-out 3}
+@keyframes pulse{50%{transform:scale(1.08)}}
+#sky{right:0;bottom:0;width:380px;opacity:.6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%),linear-gradient(transparent,#000 30%);-webkit-mask-composite:source-in;
+ animation:fadeIn 1.2s 8s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:.6}}
+/* end card */
+#end{inset:0;background:radial-gradient(90% 60% at 50% 35%,#132a52 0%,#0b1b35 55%,#07122a 100%);animation:endIn .9s 15.6s cubic-bezier(.7,0,.2,1) both;overflow:hidden}
+@keyframes endIn{from{clip-path:circle(0% at 50% 100%)}to{clip-path:circle(150% at 50% 100%)}}
+#end .mk{position:absolute;top:470px;left:50%;width:360px;margin-left:-180px;animation:markIn 1s 16.2s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes markIn{from{opacity:0;transform:translateY(60px) scale(.7)}to{opacity:1;transform:none}}
+#end .co{position:absolute;top:880px;left:0;right:0;text-align:center;color:#fff;animation:inUp .7s 16.6s both}
+#end .co .a{font-size:92px;font-weight:800;direction:rtl}
+#end .co .e{font-size:62px;font-weight:500;color:#cfe6dc;letter-spacing:1px}
+#end .gl{position:absolute;top:1170px;left:50%;width:300px;margin-left:-150px;height:5px;border-radius:3px;animation:grow .7s 17s both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+#end .dist{position:absolute;top:1250px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:36px;animation:inUp .7s 17.2s both}
+#end .dist .a{direction:rtl;font-size:52px;font-weight:700;color:#fff}
+#end .dist .e{font-size:40px;color:#d7d9e0;margin-top:-20px}
+#end .dist img{width:440px;margin-top:20px}
+#end .ctaw{position:absolute;top:1640px;left:0;right:0;display:flex;justify-content:center}
+#end .cta{white-space:nowrap;padding:26px 60px 20px;border-radius:60px;color:#111;font-size:50px;font-weight:800;direction:rtl;unicode-bidi:plaintext;animation:pop .5s 17.8s cubic-bezier(.3,1.6,.5,1) both}
+#end .swoosh{position:absolute;left:-100px;right:-100px;bottom:-260px;height:420px;border-radius:50%;border-top:6px solid #d8b563;opacity:.7}
+</style></head><body><div id="stage">
+<div class="abs rays"></div>
+<img id="sky" class="abs" src="skyline.png">
+<div id="hero" class="abs"><div class="wrap"><img src="glasses.png"></div><div id="shine"></div></div>
+<div id="lock" class="abs"><img src="mark.png"><div class="bar"></div><div class="nm"><div class="ar">شركة الرؤيا الدولية</div><div class="en">Visions International</div></div></div>
+
+<div id="h1" class="abs txt"><div class="ar1">عجبتك نظارة؟</div><div class="en1">Liked a frame?</div><div class="ln gold"></div></div>
+
+<div id="search" class="abs gold"><div class="in">
+ <svg class="q" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 22 22"/></svg>
+ <div class="t"><span class="tar">وين نلقاها؟</span><span class="sep"></span><span class="ten">Where to find it?</span></div>
+ <div class="vb"></div>
+ <svg id="pin" width="70" height="92" viewBox="0 0 24 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d995"/><stop offset=".5" stop-color="#c9973a"/><stop offset="1" stop-color="#9c6d20"/></linearGradient></defs><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20 12 32 12 32s12-12 12-20.3C24 5.2 18.6 0 12 0z" fill="url(#g)"/><circle cx="12" cy="11.5" r="4.6" fill="#fff8ea"/></svg>
+</div></div>
+
+<div id="ask" class="abs txt"><div class="ar1">قول لنا مدينتك</div><div class="en1">Tell us your city</div></div>
+<div id="chips" class="abs"></div>
+<div id="help" class="abs txt"><div class="ar1">ونساعدوك تعرف وين تلقاها</div><div class="en1">and we’ll help you find where to ask for it.</div></div>
+
+<div id="dmwrap" class="abs"><div id="dm" class="gold"><div class="in">
+ <svg width="120" height="120" viewBox="0 0 48 48" fill="none" stroke="#e8c97a" stroke-width="2.6"><path d="M24 6C13 6 5 13 5 22c0 5 2.6 9.3 6.6 12.2L10 42l8.5-4.4c1.8.4 3.6.6 5.5.6 11 0 19-7.2 19-16.2S35 6 24 6z"/><circle cx="16" cy="22" r="2" fill="#e8c97a"/><circle cx="24" cy="22" r="2" fill="#e8c97a"/><circle cx="32" cy="22" r="2" fill="#e8c97a"/></svg>
+ <div class="vb"></div>
+ <div class="tx"><div class="a">راسلنا على الخاص بسهولة</div><div class="e">DM us easily</div></div>
+ <div style="position:relative;width:110px;height:110px"><svg id="plane" class="abs" style="left:0;top:0" width="110" height="110" viewBox="0 0 48 48" fill="none" stroke="#e8c97a" stroke-width="2.6" stroke-linejoin="round"><path d="M44 5 4 21l16 6 6 16z"/><path d="M44 5 20 27"/></svg>
+ <svg id="plane2" class="abs" style="left:0;top:0" width="110" height="110" viewBox="0 0 48 48" fill="none" stroke="#e8c97a" stroke-width="2.6" stroke-linejoin="round"><path d="M44 5 4 21l16 6 6 16z"/><path d="M44 5 20 27"/></svg></div>
+</div></div><div id="tail"></div></div>
+<div id="tap" class="abs"><span>✦ اكتب لنا اسم مدينتك ✦</span></div>
+
+<div id="end" class="abs">
+ <div class="swoosh"></div>
+ <img class="mk" src="mark.png">
+ <div class="co"><div class="a">شركة الرؤيا الدولية</div><div class="e">Visions International</div></div>
+ <div class="gl gold"></div>
+ <div class="dist"><div class="a">الوكيل المعتمد لمنتجات لوكسوتيكا في ليبيا</div><div class="e">Authorized Distributor of Luxottica in Libya</div><img src="lux.png"></div>
+ <div class="ctaw"><div class="cta gold">راسلنا الآن · DM us now</div></div>
+</div>
+</div>
+<script>
+const cities=[["طرابلس","Tripoli"],["بنغازي","Benghazi"],["مصراتة","Misrata"],["الزاوية","Zawiya"],["سبها","Sabha"],["البيضاء","Bayda"]];
+const pin='<svg width="34" height="44" viewBox="0 0 24 32"><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20 12 32 12 32s12-12 12-20.3C24 5.2 18.6 0 12 0z" fill="#e0b85a"/><circle cx="12" cy="11.5" r="4.6" fill="#1c1c1f"/></svg>';
+const c=document.getElementById('chips');
+cities.forEach(([a,e],i)=>{const d=document.createElement('div');d.className='chip';d.style.animationDelay=(8.1+i*0.28)+'s';d.innerHTML=pin+a+' <small>'+e+'</small>';c.appendChild(d)});
+window.seek=t=>{for(const a of document.getAnimations()){a.pause();a.currentTime=t*1000}};
+</script></body></html>
