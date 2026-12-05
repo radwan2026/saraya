@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أكاديمية ستيم × معرض ليبيا للاتصالات والتقنية</title>
+<style>
+@font-face{font-family:Cairo;src:url(assets/fonts/cairo-arabic.woff2) format('woff2');font-weight:200 1000;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E}
+@font-face{font-family:Cairo;src:url(assets/fonts/cairo-latin.woff2) format('woff2');font-weight:200 1000;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+25A0-25FF}
+@font-face{font-family:Lalezar;src:url(assets/fonts/lalezar-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E}
+@font-face{font-family:Lalezar;src:url(assets/fonts/lalezar-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+
+:root{
+  --ink:#12062b; --deep:#1c0a45; --purple:#5b2a9c; --violet:#8a3fd1; --magenta:#b2306e;
+  --gold:#e3b505; --glow:#c084fc; --white:#fff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#07021a;overflow:hidden}
+body{display:grid;place-items:center;font-family:Cairo,sans-serif;color:#fff}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;transform-origin:center center;
+  background:radial-gradient(1200px 900px at 50% 38%,#3a1580 0%,#1d0a48 45%,#0b0322 100%)}
+body.render{display:block}
+body.render #stage{transform:none!important}
+
+/* ---------- persistent background ---------- */
+.floor{position:absolute;left:-50%;right:-50%;bottom:-200px;height:900px;
+  background-image:linear-gradient(rgba(192,132,252,.35) 2px,transparent 2px),linear-gradient(90deg,rgba(192,132,252,.35) 2px,transparent 2px);
+  background-size:90px 90px;transform:perspective(600px) rotateX(62deg);transform-origin:50% 0;
+  mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 70%,transparent);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 35%);
+  animation:floorMove 24s linear 0s both}
+@keyframes floorMove{from{background-position:0 0}to{background-position:0 900px}}
+.orb{position:absolute;border-radius:50%;filter:blur(2px)}
+.orb.g{width:70px;height:70px;background:var(--gold);top:150px;left:120px;box-shadow:0 0 60px var(--gold);animation:float 6s ease-in-out 0s 4 alternate both}
+.orb.m{width:38px;height:38px;background:var(--magenta);top:250px;left:220px;box-shadow:0 0 40px var(--magenta);animation:float 5s ease-in-out .7s 5 alternate both}
+@keyframes float{from{transform:translateY(0)}to{transform:translateY(-40px)}}
+.dots{position:absolute;inset:0;pointer-events:none}
+.dots i{position:absolute;width:6px;height:6px;border-radius:50%;background:#e9d5ff;opacity:.0;animation:twinkle 3s ease-in-out infinite both}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.85;transform:scale(1)}}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 2px,transparent 2px 5px);pointer-events:none;z-index:50}
+.vignette{position:absolute;inset:0;box-shadow:inset 0 0 260px 60px rgba(5,0,20,.85);pointer-events:none;z-index:49}
+
+/* ---------- scenes ---------- */
+.scene{position:absolute;inset:0;opacity:0}
+.abs{position:absolute}
+.center{left:0;right:0;text-align:center}
+.h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;line-height:1.15;letter-spacing:0}
+.glowtxt{text-shadow:0 0 30px rgba(192,132,252,.8),0 6px 0 rgba(0,0,0,.25)}
+.gold{color:var(--gold)}
+.chip{display:inline-flex;align-items:center;gap:14px;padding:14px 30px;border-radius:999px;font-weight:800;font-size:34px;
+  background:rgba(255,255,255,.08);border:2px solid rgba(192,132,252,.55);backdrop-filter:blur(6px)}
+.code{font-family:"DejaVu Sans Mono",Menlo,Consolas,monospace}
+
+/* keyframes for elements */
+@keyframes fadeUp{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+@keyframes slamIn{0%{opacity:0;transform:scale(2.6);filter:blur(12px)}70%{opacity:1;transform:scale(.96);filter:blur(0)}100%{opacity:1;transform:scale(1)}}
+@keyframes rise{from{transform:translateY(700px)}to{transform:none}}
+@keyframes drop{0%{opacity:0;transform:translateY(-900px) rotate(-8deg)}70%{opacity:1;transform:translateY(16px) rotate(1deg)}85%{transform:translateY(-10px)}100%{opacity:1;transform:none}}
+@keyframes slideR{from{opacity:0;transform:translateX(-500px)}to{opacity:1;transform:none}}
+@keyframes slideL{from{opacity:0;transform:translateX(500px)}to{opacity:1;transform:none}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(227,181,5,.7)}50%{transform:scale(1.05);box-shadow:0 0 0 28px rgba(227,181,5,0)}}
+@keyframes glitch{
+  0%{transform:translate(0);clip-path:inset(0 0 0 0)}
+  10%{transform:translate(-14px,4px);clip-path:inset(10% 0 60% 0)}
+  20%{transform:translate(12px,-6px);clip-path:inset(50% 0 20% 0)}
+  30%{transform:translate(-8px,0);clip-path:inset(0 0 85% 0)}
+  40%{transform:translate(10px,6px);clip-path:inset(70% 0 0 0)}
+  50%{transform:translate(0);clip-path:inset(0 0 0 0)}
+  100%{transform:translate(0);clip-path:inset(0 0 0 0)}}
+@keyframes rgbsplit{0%,100%{text-shadow:6px 0 #ff2e88,-6px 0 #29e6ff}50%{text-shadow:-10px 0 #ff2e88,10px 0 #29e6ff}}
+@keyframes flash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+@keyframes beam{0%{opacity:0;transform:scaleY(0)}40%{opacity:1;transform:scaleY(1)}100%{opacity:.0;transform:scaleY(1)}}
+@keyframes strike{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ===== Scene 1: code hook ===== */
+.editor{left:90px;right:90px;top:430px;border-radius:28px;background:rgba(10,3,30,.82);border:2px solid rgba(192,132,252,.45);
+  box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 80px rgba(138,63,209,.35);overflow:hidden}
+.editor .bar{height:70px;background:rgba(255,255,255,.06);display:flex;align-items:center;gap:14px;padding:0 28px;direction:ltr}
+.editor .bar b{width:20px;height:20px;border-radius:50%;display:block}
+.editor .bar span{margin-left:auto;font-size:26px;color:#c4b5fd;font-family:"DejaVu Sans Mono",monospace}
+.editor pre{padding:40px 48px 50px;font-family:Cairo,sans-serif;font-size:50px;line-height:1.75;white-space:pre-wrap;font-weight:700}
+.editor .ln{display:block}
+.editor .w{opacity:0;animation:fadeIn .01s linear both}
+.k{color:#f472b6}.f{color:#facc15}.c{color:#7c6ca8;font-weight:600}.v{color:#67e8f9}.p{color:#e9d5ff}
+.cursor{display:inline-block;width:6px;height:56px;background:#facc15;vertical-align:middle;margin-inline-start:8px;animation:blink .8s steps(1) 0s 6 both}
+.err{top:1270px;font-size:120px;color:#fff}
+.err small{display:block;font-family:Cairo;font-weight:800;font-size:44px;color:#fca5a5;letter-spacing:2px;margin-bottom:10px}
+.whiteflash{position:absolute;inset:0;background:#fff;opacity:0;z-index:40}
+
+/* ===== Scene 2: Stemo ===== */
+.portal{left:50%;top:420px;width:900px;height:900px;margin-left:-450px;border-radius:50%;
+  background:conic-gradient(from 0deg,#8a3fd1,#e3b505,#b2306e,#5b2a9c,#8a3fd1);filter:blur(30px);opacity:.55;animation:spin 8s linear 0s 3 both}
+.portal2{left:50%;top:500px;width:740px;height:740px;margin-left:-370px;border-radius:50%;background:radial-gradient(circle,#2a0f63 55%,transparent 70%)}
+.stemo{left:50%;top:330px;width:760px;margin-left:-380px;
+  -webkit-mask-image:radial-gradient(ellipse 48% 52% at 50% 46%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 48% 52% at 50% 46%,#000 62%,transparent 100%)}
+.stemo-wrap{left:0;right:0;top:0;bottom:0}
+.bubble{right:70px;top:250px;max-width:560px;background:#fff;color:#2a0f63;border-radius:46px 46px 10px 46px;padding:28px 40px;font-size:44px;font-weight:900;line-height:1.35;
+  box-shadow:0 20px 60px rgba(0,0,0,.4);transform-origin:100% 100%}
+.bubble:after{content:"";position:absolute;left:60px;bottom:-30px;border:22px solid transparent;border-top:30px solid #fff;border-left-color:#fff}
+.s2title{top:1380px;font-size:112px}
+.s2sub{top:1665px;font-size:52px;font-weight:800;color:#e9d5ff}
+
+/* ===== Scene 3: models on pedestals ===== */
+.loopchip{top:170px;left:0;right:0;text-align:center}
+.loopchip .chip{font-size:42px;direction:rtl}
+.s3title{top:300px;font-size:104px}
+.s3title .strike{position:relative;color:#a78bfa}
+.s3title .strike:after{content:"";position:absolute;left:-10px;right:-10px;top:52%;height:12px;background:var(--magenta);border-radius:6px;transform-origin:right;animation:strike .4s ease-out 9.6s both}
+.row{left:30px;right:30px;top:640px;height:1000px;display:flex;justify-content:space-between;align-items:flex-end}
+.ped{position:relative;width:320px;display:flex;flex-direction:column;align-items:center}
+.ped .model{height:360px;width:300px;display:flex;align-items:flex-end;justify-content:center;position:relative;z-index:2;margin-bottom:-26px}
+.ped .model img{max-width:300px;max-height:340px;filter:drop-shadow(0 20px 18px rgba(0,0,0,.45))}
+.ped .box{position:relative;width:300px;height:400px}
+.ped .top{position:absolute;left:0;right:0;top:0;height:70px;background:linear-gradient(#f4e6cc,#e2cba3);transform:perspective(500px) rotateX(55deg);transform-origin:bottom;border-radius:6px;
+  box-shadow:0 0 0 4px rgba(192,132,252,.9),0 0 40px rgba(192,132,252,.9)}
+.ped .front{position:absolute;left:0;right:0;top:56px;bottom:0;
+  background:repeating-linear-gradient(90deg,rgba(120,80,30,.06) 0 6px,transparent 6px 22px),linear-gradient(180deg,#ecd9b4,#d8bd8b 70%,#c9a873);
+  border-radius:6px;box-shadow:inset 0 -14px 0 rgba(138,63,209,.9),0 0 50px rgba(138,63,209,.6);display:grid;place-items:center}
+.ped .front img{width:120px;opacity:.95}
+.ped .front:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:10px;background:#c084fc;filter:blur(8px)}
+.ped .label{margin-top:30px;font-size:38px;font-weight:900;text-align:center;line-height:1.3}
+.ped .label small{display:block;font-size:28px;font-weight:700;color:#c4b5fd}
+.ped .beam{position:absolute;left:30px;right:30px;bottom:390px;height:600px;background:linear-gradient(to top,rgba(192,132,252,.55),transparent);transform-origin:bottom;opacity:0;z-index:1}
+.s3foot{top:1730px;font-size:44px;font-weight:800;color:#e9d5ff}
+
+/* ===== Scene 4: Stemo platform ===== */
+.s4kicker{top:170px}
+.s4title{top:270px;font-size:110px}
+.tablet{left:70px;right:70px;top:560px;height:860px;border-radius:56px;background:#0d0626;border:18px solid #2b1760;
+  box-shadow:0 50px 140px rgba(0,0,0,.6),0 0 0 3px rgba(192,132,252,.5),0 0 90px rgba(138,63,209,.5);overflow:hidden}
+.tb-top{height:84px;background:linear-gradient(90deg,#5b2a9c,#8a3fd1);display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-weight:900;font-size:34px}
+.tb-top .url{font-family:"DejaVu Sans Mono",monospace;font-size:26px;background:rgba(0,0,0,.25);padding:8px 20px;border-radius:999px;direction:ltr}
+.tb-body{display:flex;height:calc(100% - 84px)}
+.blocks{width:46%;padding:34px 30px;background:#160a3a;display:flex;flex-direction:column;gap:18px}
+.blk{position:relative;padding:20px 26px;border-radius:16px;font-weight:900;font-size:34px;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.blk.ev{background:#e3b505;color:#2a0f63;border-radius:34px 16px 16px 16px}
+.blk.mv{background:#6d5bf5}
+.blk.lp{background:#b2306e}
+.blk.tr{background:#0ea5a5}
+.blk.in{margin-inline-start:44px}
+.blk .hl{position:absolute;inset:-5px;border-radius:20px;border:5px solid #fff;opacity:0}
+.grid{flex:1;position:relative;background:#1d0d4a;
+  background-image:linear-gradient(rgba(255,255,255,.08) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.08) 2px,transparent 2px);background-size:96px 96px;background-position:-2px -2px}
+.goal{position:absolute;width:80px;height:80px;border-radius:50%;display:grid;place-items:center;font-size:52px}
+.bot{position:absolute;width:96px;height:96px;display:grid;place-items:center}
+.bot img{width:84px}
+.trail{position:absolute;height:10px;background:linear-gradient(90deg,#e3b505,#b2306e);border-radius:6px;transform-origin:right}
+.confetti i{position:absolute;width:14px;height:22px;border-radius:3px;opacity:0}
+.s4foot{top:1480px;font-size:46px;font-weight:800;line-height:1.5;color:#e9d5ff}
+.s4tag{top:1690px}
+.s4tag .chip{font-size:36px;background:var(--gold);color:#2a0f63;border:none}
+
+/* ===== Scene 5: event ===== */
+.s5kick{top:190px;font-size:44px;font-weight:900;color:#c4b5fd;letter-spacing:1px}
+.s5title{top:270px;font-size:120px;line-height:1.1}
+.card{left:80px;right:80px;top:650px;border-radius:44px;padding:60px 50px 56px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
+  border:2px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);box-shadow:0 40px 100px rgba(0,0,0,.45)}
+.card .lbl{font-size:34px;font-weight:800;color:#c4b5fd}
+.card .val{font-size:56px;font-weight:900;line-height:1.35;margin-top:6px}
+.card hr{border:none;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);margin:36px 0}
+.logos{display:flex;align-items:center;justify-content:center;gap:40px;margin-top:10px}
+.logos .x{font-size:60px;font-weight:300;color:#c4b5fd}
+.logos img.lp{height:190px}
+.logos img.st{height:180px}
+.cta{top:1480px}
+.cta .btn{display:inline-flex;align-items:center;gap:22px;background:var(--gold);color:#22094f;padding:30px 60px;border-radius:999px;font-weight:900;font-size:52px;
+  animation:pulse 1.4s ease-in-out 21s 3 both}
+.cta .btn .code{font-family:Cairo;font-size:42px;font-weight:700;opacity:.85}
+.s5foot{top:1675px;font-size:33px;font-weight:800;color:#e9d5ff}
+.s5url{top:1780px;font-size:32px;color:#c4b5fd;direction:ltr;font-family:"DejaVu Sans Mono",monospace}
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- persistent background -->
+  <div class="floor"></div>
+  <div class="orb g"></div><div class="orb m"></div>
+  <div class="dots" id="dots"></div>
+
+  <!-- ================= SCENE 1 : الكود ================= -->
+  <section class="scene" id="s1" data-start="0" data-end="4.6">
+    <div class="abs center" style="top:250px;animation:fadeUp .6s ease-out .2s both">
+      <span class="chip"><span style="width:16px;height:16px;border-radius:50%;background:#ef4444;box-shadow:0 0 14px #ef4444;display:inline-block;animation:blink .6s steps(1) 0s 8 both"></span>إشارة غير معروفة… جاري فك التشفير</span>
+    </div>
+    <div class="abs editor" style="animation:fadeUp .6s ease-out .4s both">
+      <div class="bar"><b style="background:#ef4444"></b><b style="background:#f59e0b"></b><b style="background:#22c55e"></b><span>stemo.code</span></div>
+      <pre id="code" data-t0="0.9" data-step="0.11"><span class="ln"><span class="c">// رسالة سرّية من ستيمو 🤖</span></span><span class="ln"><span class="k">إذا</span> <span class="p">(</span><span class="v">عندك فضول</span><span class="p">) {</span></span><span class="ln">   <span class="f">تعال للمعرض</span><span class="p">()</span><span class="p">؛</span></span><span class="ln"><span class="p">}</span> <span class="k">وإلا</span> <span class="p">{</span></span><span class="ln">   <span class="f">برضو تعال</span><span class="p">()</span><span class="p">؛</span> <span class="c">// 😄</span></span><span class="ln"><span class="p">}</span><span class="cursor"></span></span></pre>
+    </div>
+    <div class="abs center err h1" style="animation:slamIn .5s ease-out 3.55s both">
+      <small class="code">ERROR 404</small>
+      <span style="display:inline-block;animation:rgbsplit .25s linear 3.6s 4 both">الملل غير موجود!</span>
+    </div>
+    <div class="whiteflash" style="animation:flash .45s ease-out 4.35s both"></div>
+  </section>
+
+  <!-- ================= SCENE 2 : ستيمو ================= -->
+  <section class="scene" id="s2" data-start="4.6" data-end="8.8">
+    <div class="abs portal" style="animation:spin 8s linear 4.6s 1 both, fadeIn .6s ease-out 4.6s both"></div>
+    <div class="abs portal2" style="animation:pop .7s ease-out 4.6s both"></div>
+    <div class="abs stemo-wrap" style="animation:pop .8s cubic-bezier(.2,1.4,.4,1) 4.75s both">
+      <img class="abs stemo" src="assets/stemo-cut.png" alt="ستيمو" style="animation:hover 2.2s ease-in-out 5.5s 2 both">
+    </div>
+    <div class="abs bubble" style="animation:pop .5s cubic-bezier(.2,1.5,.4,1) 5.6s both">أهلاً! أنا <span style="color:var(--magenta)">ستيمو</span> 👋<br>وعندي مهمة سرّية في المعرض…</div>
+    <div class="abs center h1 s2title glowtxt" style="animation:fadeUp .6s ease-out 6.3s both">ستيمو رجع…<br><span class="gold">وجايب معاه أصحابه!</span></div>
+    <div class="abs center s2sub" style="animation:fadeUp .6s ease-out 6.9s both">روبوتات • برمجة • نماذج هندسية حقيقية</div>
+  </section>
+
+  <!-- ================= SCENE 3 : النماذج ================= -->
+  <section class="scene" id="s3" data-start="8.8" data-end="14.4">
+    <div class="abs loopchip" style="animation:pop .5s ease-out 8.9s both"><span class="chip code"><span class="k" style="font-family:Cairo">كرّر</span> <span class="gold">٣</span> <span class="p">مرات {</span> <span class="f" style="font-family:Cairo">ابنِ()</span> <span class="p">}</span></span></div>
+    <div class="abs center h1 s3title glowtxt" style="animation:fadeUp .5s ease-out 9.1s both">علوم <span class="gold">تتلمّس</span>…<br>مش <span class="strike">بس تتقرا</span></div>
+    <div class="abs row">
+      <div class="ped">
+        <div class="beam" style="animation:beam 1s ease-out 10.45s both"></div>
+        <div class="model"><img src="assets/cut-pump.png" alt="" style="animation:drop .8s cubic-bezier(.3,.6,.4,1) 10.4s both"></div>
+        <div class="box" style="animation:rise .7s cubic-bezier(.2,1,.3,1) 9.7s both"><div class="top"></div><div class="front"><img src="assets/steam-icon.png" alt=""></div></div>
+        <div class="label" style="animation:fadeUp .4s ease-out 11.1s both">مضخّة الماء<small>ضغط وهيدروليك</small></div>
+      </div>
+      <div class="ped">
+        <div class="beam" style="animation:beam 1s ease-out 11.05s both"></div>
+        <div class="model"><img src="assets/cut-lift.png" alt="" style="animation:drop .8s cubic-bezier(.3,.6,.4,1) 11s both"></div>
+        <div class="box" style="animation:rise .7s cubic-bezier(.2,1,.3,1) 9.85s both"><div class="top"></div><div class="front"><img src="assets/steam-icon.png" alt=""></div></div>
+        <div class="label" style="animation:fadeUp .4s ease-out 11.7s both">الرافعة المقصّية<small>قوة السوائل</small></div>
+      </div>
+      <div class="ped">
+        <div class="beam" style="animation:beam 1s ease-out 11.65s both"></div>
+        <div class="model"><img src="assets/cut-windcar.png" alt="" style="animation:drop .8s cubic-bezier(.3,.6,.4,1) 11.6s both"></div>
+        <div class="box" style="animation:rise .7s cubic-bezier(.2,1,.3,1) 10s both"><div class="top"></div><div class="front"><img src="assets/steam-icon.png" alt=""></div></div>
+        <div class="label" style="animation:fadeUp .4s ease-out 12.3s both">سيارة الرياح<small>طاقة وحركة</small></div>
+      </div>
+    </div>
+    <div class="abs center s3foot" style="animation:fadeUp .5s ease-out 12.7s both">نماذج هندسية يبنوها الصغار… بإيديهم ✋</div>
+  </section>
+
+  <!-- ================= SCENE 4 : منصة ستيمو ================= -->
+  <section class="scene" id="s4" data-start="14.4" data-end="19.6">
+    <div class="abs center s4kicker" style="animation:fadeUp .5s ease-out 14.5s both"><span class="chip">💻 منصة ستيمو لمبادئ البرمجة</span></div>
+    <div class="abs center h1 s4title glowtxt" style="animation:fadeUp .5s ease-out 14.7s both">أول سطر كود… <span class="gold">قبل أول سنّ!</span></div>
+    <div class="abs tablet" style="animation:pop .7s cubic-bezier(.2,1.3,.4,1) 15s both">
+      <div class="tb-top"><span>ستيمو · Stemo</span><span class="url">stemo-coding.pages.dev</span></div>
+      <div class="tb-body">
+        <div class="blocks">
+          <div class="blk ev" style="animation:slideL .35s ease-out 15.5s both">▶ عند البدء<div class="hl" style="animation:flash .5s ease-out 16.5s both"></div></div>
+          <div class="blk lp" style="animation:slideL .35s ease-out 15.65s both">🔁 كرّر ٢ مرة<div class="hl" style="animation:flash .5s ease-out 16.8s both"></div></div>
+          <div class="blk mv in" style="animation:slideL .35s ease-out 15.8s both">⬅ تقدّم خطوتين<div class="hl" style="animation:flash .6s ease-out 17s 1 both"></div></div>
+          <div class="blk tr in" style="animation:slideL .35s ease-out 15.95s both">↪ استدِر<div class="hl" style="animation:flash .5s ease-out 17.6s both"></div></div>
+          <div class="blk mv" style="animation:slideL .35s ease-out 16.1s both">🏁 احتفل!<div class="hl" style="animation:flash .5s ease-out 18.4s both"></div></div>
+        </div>
+        <div class="grid" id="grid">
+          <div class="goal" style="left:8px;top:600px;animation:pop .4s ease-out 16s both">⭐</div>
+          <div class="bot" id="bot"><img src="assets/steam-icon.png" alt=""></div>
+          <div class="confetti" id="confetti"></div>
+        </div>
+      </div>
+    </div>
+    <div class="abs center s4foot" style="animation:fadeUp .5s ease-out 17.2s both">تجربة تفاعلية للأطفال في عالم البرمجة والروبوتات<br>بالسحب والإفلات… بدون ولا سطر معقّد</div>
+    <div class="abs center s4tag" style="animation:pop .5s ease-out 18s both"><span class="chip">جرّبها بنفسك في الجناح 👀</span></div>
+  </section>
+
+  <!-- ================= SCENE 5 : المعرض ================= -->
+  <section class="scene" id="s5" data-start="19.6" data-end="24.2">
+    <div class="abs center s5kick" style="animation:fadeUp .5s ease-out 19.7s both">✦ موعدنا ✦</div>
+    <div class="abs center h1 s5title glowtxt" style="animation:slamIn .6s ease-out 19.85s both">معرض وملتقى ليبيا<br><span class="gold">للاتصالات والتقنية</span></div>
+    <div class="abs card" style="animation:fadeUp .6s ease-out 20.4s both">
+      <div style="text-align:center">
+        <div class="lbl">نشارك ضمن</div>
+        <div class="val">جناح الشركة القابضة للاتصالات</div>
+      </div>
+      <hr>
+      <div class="logos">
+        <img class="st" src="assets/steam-logo-white.png" alt="أكاديمية ستيم" style="animation:slideR .5s ease-out 20.9s both">
+        <span class="x" style="animation:fadeIn .4s ease-out 21.1s both">×</span>
+        <img class="lp" src="assets/lptic-logo-white.png" alt="الشركة القابضة للاتصالات LPTIC" style="animation:slideL .5s ease-out 20.9s both">
+      </div>
+    </div>
+    <div class="abs center cta" style="animation:pop .5s ease-out 21.4s both"><span class="btn">جيبوا صغاركم <span class="code">زيارة_المعرض()</span> ▶</span></div>
+    <div class="abs center s5foot" style="animation:fadeUp .5s ease-out 21.8s both">أكاديمية ستيم لألعاب العلوم — نشغّل الفضول ونبرمج المستقبل</div>
+    <div class="abs center s5url" style="animation:fadeIn .5s ease-out 22.2s both">stemo-coding.pages.dev</div>
+  </section>
+
+  <div class="scan"></div>
+  <div class="vignette"></div>
+</div>
+
+<script>
+const TOTAL = 24.2;
+const stage = document.getElementById('stage');
+const params = new URLSearchParams(location.search);
+const RENDER = params.has('render');
+if (RENDER) document.body.classList.add('render');
+
+/* fit stage to window */
+function fit(){ if(RENDER) return; const s=Math.min(innerWidth/1080, innerHeight/1920); stage.style.transform=`scale(${s})`; }
+addEventListener('resize', fit); fit();
+
+/* deterministic twinkling dots */
+(function(){
+  const d=document.getElementById('dots'); let seed=7; const r=()=>((seed=(seed*9301+49297)%233280)/233280);
+  for(let i=0;i<46;i++){const e=document.createElement('i');e.style.left=(r()*100)+'%';e.style.top=(r()*100)+'%';
+    const s=3+r()*6;e.style.width=e.style.height=s+'px';e.style.animationDelay=(r()*3).toFixed(2)+'s';e.style.animationDuration=(2+r()*3).toFixed(2)+'s';d.appendChild(e);}
+})();
+
+/* word-by-word typing (Arabic letters must stay joined, so we reveal whole words) */
+(function(){
+  const pre=document.getElementById('code'); const t0=+pre.dataset.t0, step=+pre.dataset.step; let n=0;
+  const walk=node=>{ [...node.childNodes].forEach(ch=>{
+    if(ch.nodeType===3){ const parts=ch.textContent.split(/(\s+)/); const frag=document.createDocumentFragment();
+      parts.forEach(p=>{ if(!p) return; if(/^\s+$/.test(p)){frag.appendChild(document.createTextNode(p));return;}
+        const s=document.createElement('span'); s.className='w'; s.textContent=p; s.style.animationDelay=(t0+n*step).toFixed(2)+'s'; n++; frag.appendChild(s); });
+      ch.replaceWith(frag);
+    } else if(!ch.classList.contains('cursor')) walk(ch); }); };
+  walk(pre);
+})();
+
+/* scene in/out via Web Animations */
+document.querySelectorAll('.scene').forEach(sc=>{
+  const a=+sc.dataset.start, b=+sc.dataset.end, fade=0.35;
+  const kf=[{opacity:0,offset:0},{opacity:0,offset:a/TOTAL},{opacity:1,offset:Math.min((a+fade)/TOTAL,1)},
+            {opacity:1,offset:Math.max((b-fade)/TOTAL,(a+fade)/TOTAL)},{opacity:0,offset:Math.min(b/TOTAL,1)},{opacity:0,offset:1}];
+  if(a===0){kf.splice(0,3,{opacity:1,offset:0});}
+  sc.animate(kf,{duration:TOTAL*1000,fill:'both'});
+});
+
+/* Stemo block-coding mini program: robot walks a path in the tablet grid */
+(function(){
+  const bot=document.getElementById('bot'), grid=document.getElementById('grid');
+  // cell = 96px. path coordinates (left, top) in px
+  const P=[[384,24],[384,216],[192,216],[192,408],[0,408],[0,600]];
+  const times=[16.4,17.0,17.4,17.8,18.1,18.4]; // seconds
+  const kf=[{left:P[0][0]+'px',top:P[0][1]+'px',offset:0},{left:P[0][0]+'px',top:P[0][1]+'px',offset:times[0]/TOTAL}];
+  for(let i=1;i<P.length;i++) kf.push({left:P[i][0]+'px',top:P[i][1]+'px',offset:times[i]/TOTAL});
+  kf.push({left:P[P.length-1][0]+'px',top:P[P.length-1][1]+'px',offset:1});
+  bot.animate(kf,{duration:TOTAL*1000,fill:'both',easing:'linear'});
+  bot.style.opacity=0; bot.animate([{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'scale(1)'}],{duration:400,delay:15900,fill:'both'});
+  // trail segments
+  for(let i=1;i<P.length;i++){
+    const [x1,y1]=P[i-1],[x2,y2]=P[i]; const t=document.createElement('div'); t.className='trail';
+    const cx1=x1+48,cy1=y1+48,cx2=x2+48,cy2=y2+48; const len=Math.hypot(cx2-cx1,cy2-cy1);
+    const ang=Math.atan2(cy2-cy1,cx2-cx1)*180/Math.PI;
+    Object.assign(t.style,{left:cx1+'px',top:(cy1-5)+'px',width:len+'px',transformOrigin:'0 50%'});
+    grid.insertBefore(t,bot);
+    t.animate([{transform:`rotate(${ang}deg) scaleX(0)`},{transform:`rotate(${ang}deg) scaleX(1)`}],{duration:(times[i]-times[i-1])*1000,delay:times[i-1]*1000,fill:'both'});
+  }
+  // confetti at goal
+  const cf=document.getElementById('confetti'); let seed=3; const r=()=>((seed=(seed*9301+49297)%233280)/233280);
+  const cols=['#e3b505','#b2306e','#8a3fd1','#67e8f9','#fff'];
+  for(let i=0;i<26;i++){ const c=document.createElement('i'); c.style.background=cols[i%5]; c.style.left='48px'; c.style.top='640px'; cf.appendChild(c);
+    const dx=(r()-.3)*420, dy=-(150+r()*420); const rot=r()*720;
+    c.animate([{opacity:1,transform:'translate(0,0) rotate(0)'},{opacity:1,transform:`translate(${dx}px,${dy}px) rotate(${rot}deg)`,offset:.5},{opacity:0,transform:`translate(${dx*1.2}px,${dy+260}px) rotate(${rot*1.5}deg)`}],
+      {duration:1100,delay:18450,fill:'both',easing:'cubic-bezier(.2,.8,.4,1)'}); }
+})();
+
+/* ---- timeline control ---- */
+function allAnims(){ return document.getAnimations(); }
+window.seek = t => { allAnims().forEach(a=>{ a.pause(); a.currentTime = t*1000; }); };
+window.TOTAL = TOTAL;
+if(!RENDER){
+  // loop: restart every TOTAL seconds
+  let start=performance.now();
+  const tick=now=>{ const t=((now-start)/1000)%TOTAL; allAnims().forEach(a=>{a.pause(); a.currentTime=t*1000;}); requestAnimationFrame(tick); };
+  document.fonts.ready.then(()=>{ start=performance.now(); requestAnimationFrame(tick); });
+}
+</script>
+</body>
+</html>
