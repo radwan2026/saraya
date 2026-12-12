@@ -38,6 +38,7 @@ export function tokenize(t: string | null | undefined): Set<string> {
 
 /** Does `candidate` satisfy what `wanter` wants? null = no need-match. */
 export function needMatch(wanter: MatchProduct, candidate: MatchProduct): Scored | null {
+  if (wanter.ownerId === candidate.ownerId) return null; // never match a user with themselves
   let score = 0;
   const reasons: string[] = [];
   const catHit = wanter.wants.find((w) => w.categoryId && w.categoryId === candidate.categoryId);

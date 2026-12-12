@@ -9,6 +9,7 @@ import { Footer } from "@/components/shell/Footer";
 import { MobileNav } from "@/components/shell/MobileNav";
 import { Flash } from "@/components/ui/client";
 import { Realtime } from "@/components/shell/Realtime";
+import { Analytics } from "@/components/shell/Analytics";
 import { getActor } from "@/server/auth/session";
 import { guest } from "@/server/db";
 import { getSettings } from "@/server/services/settings";
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <MobileNav signedIn={!!actor} />
         <Flash />
         {actor && <Realtime />}
+        <Analytics />
         <script dangerouslySetInnerHTML={{ __html: `if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}` }} />
       </body>
     </html>

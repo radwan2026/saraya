@@ -86,8 +86,9 @@ export async function dismissProposal(q: Q, actor: Actor, id: string) {
 /** Lock the circle's products and verify they are still available, owned as proposed, and open to multi-party exchange. */
 async function verifyMembers(q: Q, members: { userId: string; gives: string }[]) {
   const ids = members.map((m) => m.gives);
-  const rows = await q.many<{ id: string; owner_id: string; status: string; accepts_multi_party: boolean; title: string; estimated_value: string; deleted_at: Date | null }>(
-    `select id, owner_id, status, accepts_multi_party, title, estimated_value, deleted_at from products where id = any($1) order by id for update`, [ids]);
+  // locking other members' products requires trusted context under RLS (callers authorise first)
+  const rows = await q.elevated(() => q.many<{ id: string; owner_id: string; status: string; accepts_multi_party: boolean; title: string; estimated_value: string; deleted_at: Date | null }>(
+    `select id, owner_id, status, accepts_multi_party, title, estimated_value, deleted_at from products where id = any($1) order by id for update`, [ids]));
   for (const m of members) {
     const p = rows.find((r) => r.id === m.gives);
     if (!p || p.deleted_at || p.owner_id !== m.userId || p.status !== "active" || !p.accepts_multi_party) {

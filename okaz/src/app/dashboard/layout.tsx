@@ -12,7 +12,7 @@ const NAV = [
 export default async function DashLayout({ children }: { children: React.ReactNode }) {
   const actor = await requireUser();
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[240px_1fr]">
+    <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-6 lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="lg:sticky lg:top-32 lg:self-start">
         <div className="mb-3 hidden rounded-2xl bg-emerald-deep p-4 text-ivory lg:block">
           <p className="text-xs text-ivory/70">مرحباً</p><p className="font-bold">{actor.displayName}</p>

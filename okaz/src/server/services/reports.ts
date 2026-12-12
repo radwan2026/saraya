@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Q } from "../db";
-import type { Actor } from "../auth/actor";
+import { requirePermission, type Actor } from "../auth/actor";
 import { conflict, notFound } from "../errors";
 import { enforceRateLimit } from "../ratelimit";
 import { parse, text } from "../validation";
@@ -38,6 +38,7 @@ export async function createReport(q: Q, actor: Actor, input: unknown) {
 }
 
 export async function handleReport(q: Q, actor: Actor, id: string, status: "reviewing" | "resolved" | "dismissed", note: string) {
+  requirePermission(actor, "reports.manage");
   const n = await q.exec(`update reports set status = $2, resolution_note = nullif($3,''), handled_by = $4, handled_at = now() where id = $1`, [id, status, note, actor.id]);
   if (!n) throw notFound();
   await audit(q, actor, `report.${status}`, "report", id, { note });

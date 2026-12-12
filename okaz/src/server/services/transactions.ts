@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Q } from "../db";
-import type { Actor } from "../auth/actor";
+import { requirePermission, type Actor } from "../auth/actor";
 import { conflict, forbidden, invalid, notFound } from "../errors";
 import { optionalInt, parse, text } from "../validation";
 import { notify, notifyStaff } from "./notifications";
@@ -33,7 +33,8 @@ export async function createTransaction(q: Q, actor: Actor, t: NewTx): Promise<s
     return row.id;
   });
   const productIds = t.items.map((i) => i.productId);
-  await q.exec(`update products set status = 'reserved' where id = any($1) and status = 'active'`, [productIds]);
+  // other parties' products are outside the actor's RLS write scope → trusted system context
+  await q.elevated(() => q.exec(`update products set status = 'reserved' where id = any($1) and status = 'active'`, [productIds]));
   await expireOffersForProducts(q, productIds, "أحد العناصر دخل في عملية تبادل أخرى", t.offerId);
   await notify(q, t.parties.filter((p) => p !== actor.id), {
     type: "transaction_created", title: "تم قبول التبادل وإنشاء عملية رسمية", body: "حدد موعد ومكان التسليم مع الطرف الآخر", link: `/transactions/${id}`,
@@ -150,7 +151,7 @@ export async function confirmDelivery(q: Q, actor: Actor, id: string) {
   const confirmed = parties.filter((p) => p.delivery_confirmed_at).length + 1;
   try { next = afterDeliveryConfirmation(t.status, confirmed, parties.length); } catch (e) { throw conflict((e as Error).message); }
   await q.exec(`update transaction_parties set delivery_confirmed_at = now() where transaction_id = $1 and user_id = $2`, [id, actor.id]);
-  await q.exec(`update exchange_transactions set status = $2, completed_at = case when $2 = 'completed' then now() else completed_at end where id = $1`, [id, next]);
+  await q.exec(`update exchange_transactions set status = $2::transaction_status, completed_at = case when $2::transaction_status = 'completed' then now() else completed_at end where id = $1`, [id, next]);
   await event(q, id, actor.id, "delivery_confirmed", t.status, next, { confirmed, total: parties.length });
   if (next === "completed") {
     await finalizeCompleted(q, id, t.group_id);
@@ -164,16 +165,16 @@ export async function confirmDelivery(q: Q, actor: Actor, id: string) {
 
 async function finalizeCompleted(q: Q, id: string, groupId: string | null) {
   // Stock with remaining quantity returns to the market; everything else is marked exchanged.
-  await q.exec(
+  await q.elevated(() => q.exec(
     `update products p set quantity = greatest(p.quantity - ti.quantity, 0),
         status = case when p.kind = 'stock' and p.quantity - ti.quantity > 0 then 'active'::product_status else 'exchanged'::product_status end
-       from transaction_items ti where ti.transaction_id = $1 and ti.product_id = p.id`, [id]);
+       from transaction_items ti where ti.transaction_id = $1 and ti.product_id = p.id`, [id]));
   if (groupId) await q.elevated(() => q.exec(`update exchange_groups set status = 'completed' where id = $1`, [groupId]));
 }
 
 async function releaseProducts(q: Q, id: string) {
-  await q.exec(`update products p set status = 'active' from transaction_items ti
-     where ti.transaction_id = $1 and ti.product_id = p.id and p.status = 'reserved' and p.deleted_at is null`, [id]);
+  await q.elevated(() => q.exec(`update products p set status = 'active' from transaction_items ti
+     where ti.transaction_id = $1 and ti.product_id = p.id and p.status = 'reserved' and p.deleted_at is null`, [id]));
 }
 
 export async function cancelTransaction(q: Q, actor: Actor, id: string, reason: string) {
@@ -199,12 +200,13 @@ export async function disputeTransaction(q: Q, actor: Actor, id: string, reason:
 }
 
 export async function resolveDispute(q: Q, actor: Actor, id: string, outcome: "completed" | "cancelled", note: string) {
+  requirePermission(actor, "transactions.manage");
   const n = parse(text(1000, 3, "اكتب ملاحظة القرار"), note);
   const t = await q.one<{ status: TxStatus; group_id: string | null; code: string }>(`select status, group_id, code from exchange_transactions where id = $1 for update`, [id]);
   if (!t) throw notFound();
   if (t.status !== "disputed") throw conflict("العملية ليست في حالة نزاع");
-  await q.exec(`update exchange_transactions set status = $2, resolution_note = $3, resolved_by = $4,
-     completed_at = case when $2 = 'completed' then now() else null end, cancelled_at = case when $2 = 'cancelled' then now() else null end where id = $1`,
+  await q.exec(`update exchange_transactions set status = $2::transaction_status, resolution_note = $3, resolved_by = $4,
+     completed_at = case when $2::transaction_status = 'completed' then now() else null end, cancelled_at = case when $2::transaction_status = 'cancelled' then now() else null end where id = $1`,
     [id, outcome, n, actor.id]);
   if (outcome === "completed") await finalizeCompleted(q, id, t.group_id);
   else { await releaseProducts(q, id); if (t.group_id) await q.exec(`update exchange_groups set status = 'cancelled' where id = $1`, [t.group_id]); }

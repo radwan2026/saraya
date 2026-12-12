@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Q } from "../db";
-import type { Actor } from "../auth/actor";
+import { requirePermission, type Actor } from "../auth/actor";
 import { conflict, forbidden, invalid, notFound } from "../errors";
 import { parse, text } from "../validation";
 import { audit } from "./audit";
@@ -55,6 +55,7 @@ export async function listUsers(q: Q, f: { q?: string; status?: string; type?: s
 }
 
 export async function setUserStatus(q: Q, actor: Actor, userId: string, status: "active" | "suspended" | "banned", reason: string) {
+  requirePermission(actor, "users.manage");
   if (userId === actor.id) throw forbidden("لا يمكنك تغيير حالة حسابك");
   const target = await q.one<{ roles: string[] }>(`select array(select r.code from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = $1) roles`, [userId]);
   if (target?.roles.length && !actor.roles.includes("super_admin")) throw forbidden("فقط المدير العام يمكنه إيقاف حسابات فريق الإدارة");
@@ -71,6 +72,7 @@ export async function setUserStatus(q: Q, actor: Actor, userId: string, status: 
 }
 
 export async function verifyUserPhoneManually(q: Q, actor: Actor, userId: string) {
+  requirePermission(actor, "users.manage");
   await q.exec(`update users set phone_verified_at = coalesce(phone_verified_at, now()) where id = $1`, [userId]);
   await audit(q, actor, "user.verify_phone_manual", "user", userId);
 }
@@ -130,34 +132,41 @@ const catSchema = z.object({
   is_service: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
 });
 export async function upsertCategory(q: Q, actor: Actor, id: number | null, input: unknown) {
+  requirePermission(actor, "categories.manage");
   const d = parse(catSchema, input);
   if (id) await q.exec(`update categories set name_ar=$2, name_en=$3, slug=$4, icon=$5, sort=$6, is_service=$7 where id=$1`, [id, d.name_ar, d.name_en, d.slug, d.icon, d.sort, d.is_service]);
   else await q.exec(`insert into categories(name_ar, name_en, slug, icon, sort, is_service) values ($1,$2,$3,$4,$5,$6)`, [d.name_ar, d.name_en, d.slug, d.icon, d.sort, d.is_service]);
   await audit(q, actor, id ? "category.update" : "category.create", "category", id ? String(id) : d.slug, d);
 }
 export async function toggleCategory(q: Q, actor: Actor, id: number) {
+  requirePermission(actor, "categories.manage");
   await q.exec(`update categories set is_active = not is_active where id = $1`, [id]);
   await audit(q, actor, "category.toggle", "category", String(id));
 }
 export async function addSubcategory(q: Q, actor: Actor, categoryId: number, nameAr: string, slug: string) {
+  requirePermission(actor, "categories.manage");
   const d = parse(z.object({ name: text(60, 2), slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,40}$/, "رابط غير صالح") }), { name: nameAr, slug });
   await q.exec(`insert into subcategories(category_id, name_ar, slug) values ($1,$2,$3)`, [categoryId, d.name, d.slug]);
   await audit(q, actor, "subcategory.create", "category", String(categoryId), d);
 }
 export async function toggleSubcategory(q: Q, actor: Actor, id: number) {
+  requirePermission(actor, "categories.manage");
   await q.exec(`update subcategories set is_active = not is_active where id = $1`, [id]);
   await audit(q, actor, "subcategory.toggle", "subcategory", String(id));
 }
 export async function addCity(q: Q, actor: Actor, nameAr: string, nameEn: string, slug: string) {
+  requirePermission(actor, "cities.manage");
   const d = parse(z.object({ a: text(60, 2), e: text(60, 2), s: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,40}$/, "رابط غير صالح") }), { a: nameAr, e: nameEn, s: slug });
   await q.exec(`insert into cities(name_ar, name_en, slug, sort) values ($1,$2,$3,(select coalesce(max(sort),0)+1 from cities))`, [d.a, d.e, d.s]);
   await audit(q, actor, "city.create", "city", d.s, d);
 }
 export async function toggleCity(q: Q, actor: Actor, id: number) {
+  requirePermission(actor, "cities.manage");
   await q.exec(`update cities set is_active = not is_active where id = $1`, [id]);
   await audit(q, actor, "city.toggle", "city", String(id));
 }
 export async function addDistrict(q: Q, actor: Actor, cityId: number, nameAr: string) {
+  requirePermission(actor, "cities.manage");
   const name = parse(text(60, 2), nameAr);
   await q.exec(`insert into districts(city_id, name_ar) values ($1,$2) on conflict do nothing`, [cityId, name]);
   await audit(q, actor, "district.create", "city", String(cityId), { name });
@@ -165,6 +174,7 @@ export async function addDistrict(q: Q, actor: Actor, cityId: number, nameAr: st
 
 // ───────── settings ─────────
 export async function updateSettings(q: Q, actor: Actor, form: Record<string, string>) {
+  requirePermission(actor, "settings.manage");
   const changed: Record<string, unknown> = {};
   for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof PlatformSettings)[]) {
     const isBool = typeof DEFAULT_SETTINGS[key] === "boolean";
@@ -267,12 +277,14 @@ export const bannerSchema = z.object({
   placement: z.enum(["home_banner", "category_sponsor"]), days: z.preprocess(Number, z.number().int().min(1).max(365)),
 });
 export async function createBanner(q: Q, actor: Actor, input: unknown, imageUrl: string | null) {
+  requirePermission(actor, "ads.manage");
   const d = parse(bannerSchema, input);
   await q.exec(`insert into advertisements(placement, title, link_url, image_url, status, starts_at, ends_at, user_id) values ($1,$2,$3,$4,'active',now(), now() + ($5 || ' days')::interval, $6)`,
     [d.placement, d.title, d.link_url, imageUrl, String(d.days), actor.id]);
   await audit(q, actor, "ad.create", "advertisement", null, d);
 }
 export async function setAdStatus(q: Q, actor: Actor, id: string, status: "cancelled" | "active") {
+  requirePermission(actor, "ads.manage");
   const ad = await q.one<{ product_id: string | null }>(`update advertisements set status = $2 where id = $1 returning product_id`, [id, status]);
   if (ad?.product_id && status === "cancelled") await q.exec(`update products set featured_until = null where id = $1`, [ad.product_id]);
   await audit(q, actor, `ad.${status}`, "advertisement", id);
@@ -294,6 +306,6 @@ export async function reportsAnalytics(q: Q) {
        (select count(*) from user_profiles up where up.city_id = ci.id)::int users from cities ci order by products desc`);
   const txByStatus = await q.many<{ status: string; n: number }>(`select status::text, count(*)::int n from exchange_transactions group by status order by n desc`);
   const revenueByMonth = await q.many<{ month: string; total: number }>(
-    `select to_char(confirmed_at, 'YYYY-MM') month, sum(amount)::float total from payments where status = 'confirmed' group by 1 order by 1 desc limit 12`);
+    `select to_char(confirmed_at, 'YYYY-MM') as month, sum(amount)::float as total from payments where status = 'confirmed' group by 1 order by 1 desc limit 12`);
   return { byCategory, byCity, txByStatus, revenueByMonth };
 }

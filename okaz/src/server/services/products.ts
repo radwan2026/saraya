@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Q } from "../db";
-import type { Actor } from "../auth/actor";
+import { requirePermission, type Actor } from "../auth/actor";
 import { can } from "../auth/actor";
 import { conflict, forbidden, invalid, notFound } from "../errors";
 import { bool, money, optionalInt, parse, text } from "../validation";
@@ -168,7 +168,7 @@ export async function getProduct(q: Q, id: string, viewer: Actor | null): Promis
 }
 
 export async function recordView(q: Q, id: string) {
-  await q.exec(`update products set view_count = view_count + 1 where id = $1 and status = 'active'`, [id]);
+  await q.elevated(() => q.exec(`update products set view_count = view_count + 1 where id = $1 and status = 'active'`, [id]));
 }
 
 // ───────────────────────── authoring ─────────────────────────
@@ -414,6 +414,7 @@ export async function matchSavedSearches(q: Q, productId: string) {
 }
 
 export async function moderateProduct(q: Q, actor: Actor, productId: string, action: "approve" | "hide" | "restore", note?: string) {
+  requirePermission(actor, "products.moderate");
   const p = await q.one<{ owner_id: string; title: string; status: string }>(`select owner_id, title, status from products where id = $1`, [productId]);
   if (!p) throw notFound();
   const to = action === "hide" ? "hidden" : "active";

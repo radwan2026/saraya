@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Q } from "../db";
-import type { Actor } from "../auth/actor";
+import { requirePermission, type Actor } from "../auth/actor";
 import { conflict, forbidden, invalid, notFound } from "../errors";
 import { optionalInt, parse, phoneSchema, text } from "../validation";
 import { notify, notifyStaff } from "./notifications";
@@ -100,6 +100,7 @@ export async function requestVerification(q: Q, actor: Actor, businessId: string
 }
 
 export async function reviewVerification(q: Q, actor: Actor, businessId: string, approve: boolean, note: string) {
+  requirePermission(actor, "businesses.verify");
   const b = await q.one<{ owner_id: string; name: string }>(`select owner_id, name from business_profiles where id = $1`, [businessId]);
   if (!b) throw notFound();
   await q.exec(`update business_profiles set verification_status = $2, verification_note = nullif($3,''),

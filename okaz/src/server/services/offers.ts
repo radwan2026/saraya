@@ -178,9 +178,11 @@ export async function respondToOffer(q: Q, actor: Actor, id: string, action: "ac
   }
 
   // accept: every item on both sides must still be available — lock them to prevent double-acceptance.
-  const items = await q.many<{ product_id: string; side: string; owner_id: string; status: string; title: string; estimated_value: string; quantity: number }>(
+  // Row locks need UPDATE rights under RLS; the counterparty's products are outside the actor's
+  // write scope, so lock in trusted context (authorisation was checked above).
+  const items = await q.elevated(() => q.many<{ product_id: string; side: string; owner_id: string; status: string; title: string; estimated_value: string; quantity: number }>(
     `select i.product_id, i.side, p.owner_id, p.status, p.title, p.estimated_value, p.quantity
-       from exchange_offer_items i join products p on p.id = i.product_id where i.offer_id = $1 order by p.id for update of p`, [id]);
+       from exchange_offer_items i join products p on p.id = i.product_id where i.offer_id = $1 order by p.id for update of p`, [id]));
   for (const it of items) {
     const expectedOwner = it.side === "offered" ? o.from_user_id : o.to_user_id;
     if (it.owner_id !== expectedOwner || it.status !== "active") throw conflict(`العنصر «${it.title}» لم يعد متاحاً، لا يمكن قبول العرض`);

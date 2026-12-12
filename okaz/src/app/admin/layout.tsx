@@ -17,7 +17,7 @@ const NAV = [
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const a = await requireStaffPerm();
   return (
-    <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 lg:grid-cols-[230px_1fr]">
+    <div className="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-6 px-4 py-6 lg:grid-cols-[230px_minmax(0,1fr)]">
       <aside className="lg:sticky lg:top-32 lg:self-start">
         <div className="mb-3 hidden rounded-2xl bg-charcoal p-4 text-ivory lg:block"><p className="text-xs text-gold">لوحة الإدارة</p><p className="font-bold">{a.displayName}</p>
           <p className="text-xs text-ivory/60">{a.roles.includes("super_admin") ? "مدير عام" : a.roles.includes("admin") ? "مشرف" : "مراقب محتوى"}</p></div>

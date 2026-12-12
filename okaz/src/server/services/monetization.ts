@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Q } from "../db";
-import type { Actor } from "../auth/actor";
+import { requirePermission, type Actor } from "../auth/actor";
 import { conflict, invalid, notFound } from "../errors";
 import { parse, text } from "../validation";
 import { notify, notifyStaff } from "./notifications";
@@ -63,6 +63,7 @@ export const confirmSchema = z.object({
 
 /** Staff confirm an offline payment → activates the linked ad or subscription. */
 export async function confirmPayment(q: Q, actor: Actor, paymentId: string, input: unknown) {
+  requirePermission(actor, "payments.manage");
   const d = parse(confirmSchema, input);
   const pay = await q.one<{ id: string; status: string; purpose: string; reference_id: string | null; user_id: string }>(
     `select id, status, purpose, reference_id, user_id from payments where id = $1 for update`, [paymentId]);
@@ -86,6 +87,7 @@ export async function confirmPayment(q: Q, actor: Actor, paymentId: string, inpu
 }
 
 export async function rejectPayment(q: Q, actor: Actor, paymentId: string, note: string) {
+  requirePermission(actor, "payments.manage");
   const pay = await q.one<{ status: string; purpose: string; reference_id: string | null; user_id: string }>(`select status, purpose, reference_id, user_id from payments where id = $1 for update`, [paymentId]);
   if (!pay) throw notFound();
   if (pay.status !== "pending") throw conflict("تمت معالجة هذا الدفع مسبقاً");
@@ -104,6 +106,7 @@ export const planSchema = z.object({
 });
 
 export async function updatePlan(q: Q, actor: Actor, id: number, input: unknown) {
+  requirePermission(actor, "subscriptions.manage");
   const d = parse(planSchema, input);
   const features = d.features.split("\n").map((s) => s.trim()).filter(Boolean);
   const n = await q.exec(`update subscription_plans set name_ar=$2, price=$3, duration_days=$4, max_active_listings=$5, features=$6, is_active=$7, updated_at=now() where id=$1`,
