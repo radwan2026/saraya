@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description: "عكاظ منصة ليبية للتبادل والمقايضة: اعرض ما تملكه، اكتشف ما تحتاجه، وتبادل بثقة. ما تملكه… قد يكون ما يحتاجه غيرك.",
   applicationName: "عكاظ OKAZ",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icons/icon.svg", apple: "/icons/icon-192.png" },
+  icons: { icon: [{ url: "/icons/favicon-64.png", type: "image/png" }], apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "عكاظ", statusBarStyle: "default" },
 };
 export const viewport: Viewport = { themeColor: "#064B35", width: "device-width", initialScale: 1 };

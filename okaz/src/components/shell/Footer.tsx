@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { LogoLight } from "@/components/Logo";
 
 export function Footer() {
   const cols: [string, [string, string][]][] = [
@@ -12,7 +12,7 @@ export function Footer() {
       <div className="pattern-okaz">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-4">
           <div>
-            <div className="inline-block rounded-2xl bg-white px-3 py-2"><Logo /></div>
+            <Link href="/" aria-label="عكاظ — الرئيسية"><LogoLight /></Link>
             <p className="mt-4 text-sm leading-7 text-ivory/80">منصة ليبية للتبادل والمقايضة. ما تملكه… قد يكون ما يحتاجه غيرك.</p>
           </div>
           {cols.map(([title, links]) => (

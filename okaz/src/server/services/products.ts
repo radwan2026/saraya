@@ -18,6 +18,7 @@ export type ProductCard = {
   image_url: string | null; owner_id: string; owner_name: string; owner_type: string; business_name: string | null; business_slug: string | null;
   accepts_direct: boolean; accepts_cash_difference: boolean; accepts_multi_party: boolean;
   is_featured: boolean; is_demo: boolean; published_at: Date | null; created_at: Date; wanted_description: string | null;
+  wanted_categories: string[]; is_saved: boolean;
 };
 
 const CARD_SELECT = `
@@ -26,7 +27,9 @@ const CARD_SELECT = `
   (p.featured_until is not null and p.featured_until > now()) as is_featured,
   ci.name_ar as city_name, di.name_ar as district_name, ca.name_ar as category_name, ca.slug as category_slug,
   (select url from product_images i where i.product_id = p.id order by sort, created_at limit 1) as image_url,
-  up.display_name as owner_name, u.account_type as owner_type, b.name as business_name, b.slug as business_slug`;
+  up.display_name as owner_name, u.account_type as owner_type, b.name as business_name, b.slug as business_slug,
+  array(select wc.name_ar from product_wanted_items w join categories wc on wc.id = w.category_id where w.product_id = p.id) as wanted_categories,
+  exists(select 1 from saved_products sp where sp.product_id = p.id and sp.user_id = app_uid()) as is_saved`;
 const CARD_FROM = `
   from products p
   join users u on u.id = p.owner_id

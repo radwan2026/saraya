@@ -62,7 +62,7 @@ export async function deleteProductAction(form: FormData) {
 export async function toggleSaveAction(form: FormData) {
   const id = str(form, "productId");
   let saved = false;
-  await act(async (q, a) => { saved = await toggleSaved(q, a, id); }, { revalidate: [`/products/${id}`, "/dashboard/saved"] });
+  await act(async (q, a) => { saved = await toggleSaved(q, a, id); }, { revalidate: [`/products/${id}`, "/dashboard/saved", "/", "/explore"] });
   await flash(saved ? "تم حفظ العرض في المفضلة" : "تمت إزالة العرض من المفضلة");
 }
 

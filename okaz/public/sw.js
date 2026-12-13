@@ -1,7 +1,7 @@
 /* OKAZ service worker — network-first for pages (never caches personal HTML),
    cache-first for static build assets, offline fallback page. */
-const VERSION = "okaz-v1";
-const STATIC = ["/offline.html", "/icons/icon.svg", "/icons/icon-192.png", "/manifest.webmanifest"];
+const VERSION = "okaz-v2";
+const STATIC = ["/offline.html", "/icons/icon-192.png", "/brand/okaz-logo.webp", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(STATIC)).then(() => self.skipWaiting()));

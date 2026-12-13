@@ -72,8 +72,18 @@ okaz/
 └── tests/               unit · integration (Postgres حقيقي) · e2e (Playwright)
 ```
 
-## الشعار
+## الشعار والهوية البصرية
 
-أُعيد رسم الشعار المرفق كملف SVG في `src/components/Logo.tsx` وفي `public/icons/icon.svg`. لاستخدام الصورة الأصلية بدلاً منه:
-1. ضعها في `public/brand/okaz-logo.png`.
-2. اضبط `NEXT_PUBLIC_LOGO_SRC=/brand/okaz-logo.png`.
+الشعار ورسومات الواجهة مأخوذة من الملفات الرسمية المرفقة من صاحب المشروع (الشعار الشفاف + تصاميم الصفحة الرئيسية وصفحة الاستكشاف):
+
+| الملف | الاستخدام |
+|---|---|
+| `public/brand/okaz-logo.webp` | الشعار الكامل في الترويسة |
+| `public/brand/okaz-logo-tagline.webp` | الشعار مع الشعار اللفظي (صفحات الدخول والتسجيل) |
+| `public/brand/okaz-mark.webp` | الرمز وحده (التذييل، أيقونات التطبيق) |
+| `public/brand/hero-tripoli.webp` · `banner-explore.webp` · `circle-handshake.webp` | رسومات البطل، بانر الاستكشاف، بطاقة دائرة عكاظ |
+| `public/icons/*.png` | أيقونات PWA و favicon |
+| `scripts/demo-assets/*.webp` | صور المنتجات التجريبية (للبيانات التجريبية فقط) |
+
+المكوّنات في `src/components/Logo.tsx`: `Logo` (مع خيار `tagline`)، `BrandMark`، و`LogoLight` للخلفيات الداكنة.
+لإعادة توليد الملفات من الصور الأصلية: `node scripts/extract-brand.cjs <مجلد يحوي 1.webp و2.webp و3.webp>`.
