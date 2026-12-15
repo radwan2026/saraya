@@ -42,6 +42,10 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
 .chev{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='48'%3E%3Cpath d='M6 46 V12 a6 6 0 0 1 12 0 V46' fill='none' stroke='%23D9B54A' stroke-opacity='.11' stroke-width='1.2'/%3E%3C/svg%3E")}
 .note{font-size:8pt;color:#7a828c;line-height:1.7}
 .duo{position:relative;overflow:hidden;background:#033097}.duo>.ph{position:absolute;inset:0;background-size:cover;background-position:center;filter:grayscale(1) contrast(1.15) brightness(1.15);mix-blend-mode:luminosity;opacity:.45}
+.duo.rich{background:linear-gradient(135deg,#0B1F4A,#033097 55%,#1C4592)}.duo.rich>.ph{opacity:.6}
+.lite{position:relative;overflow:hidden;background:var(--sand)}.lite>.ph{position:absolute;inset:0;background-size:cover;background-position:center;filter:grayscale(1) brightness(1.05) contrast(1.05);opacity:.22;mix-blend-mode:multiply}
+.bignum{position:absolute;font-weight:700;line-height:.8;color:transparent;-webkit-text-stroke:.6mm rgba(224,190,92,.8)}
+.dv-list{list-style:none;margin-top:6mm}.dv-list li{font-size:10pt;color:rgba(255,255,255,.85);padding:2.2mm 0;border-bottom:.25mm solid rgba(255,255,255,.14);display:flex;gap:3mm;align-items:center}.dv-list li::before{content:"";width:1.6mm;height:1.6mm;background:#E0BE5C;transform:rotate(45deg)}
 .tag{display:inline-block;font-size:7.5pt;padding:.8mm 2.5mm;border-radius:10mm;background:var(--sand);color:var(--navy);font-weight:700}
 .do,.dont{position:absolute;top:2mm;left:2mm;width:6mm;height:6mm;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:9pt;font-weight:700}
 .do{background:#3f8f5a}.dont{background:#c0392b}
@@ -50,25 +54,25 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
 <body>
 
 <!-- 01 COVER -->
-<section class="page dark chev" style="background-color:var(--navy)">
-  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 75% 40%,rgba(255,255,255,.07),transparent 60%)"></div>
-  <div class="duo" style="position:absolute;top:0;bottom:0;left:0;width:118mm"><div class="ph" style="background-image:url(assets/photo-1.webp)"></div></div>
-  <div style="position:absolute;top:0;bottom:0;left:0;width:118mm;background:linear-gradient(90deg,rgba(28,69,146,0),rgba(28,69,146,.9))"></div>
-  <div style="position:absolute;top:0;bottom:0;left:118mm;width:1.6mm;background:var(--gold)"></div>
-  <div style="position:absolute;right:24mm;top:24mm;width:130mm;text-align:center">
-    <img src="assets/logo-full-white.png" style="height:88mm">
+<section class="page dark">
+  <div class="duo rich" style="position:absolute;inset:0"><div class="ph" style="background-image:url(assets/arch-7.jpg);background-position:30% center"></div></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(270deg,rgba(11,31,74,.96) 0%,rgba(11,31,74,.82) 38%,rgba(11,31,74,.15) 72%,rgba(11,31,74,0))"></div>
+  <div style="position:absolute;top:0;bottom:0;right:0;width:2.2mm;background:var(--gold)"></div>
+  <img src="assets/calligraphy-white.png" style="position:absolute;top:14mm;left:16mm;width:62mm;opacity:.92">
+  <div style="position:absolute;right:26mm;top:22mm;width:118mm;text-align:center">
+    <img src="assets/logo-full-white.png" style="height:82mm">
   </div>
-  <div style="position:absolute;right:24mm;bottom:22mm;width:130mm;text-align:center">
-    <div style="font-size:30pt;font-weight:700;color:#fff">دليل الهوية البصرية</div>
-    <div class="en" style="font-size:10pt;color:#E0BE5C;margin-top:2mm">Brand Identity Guidelines</div>
-    <div style="margin:5mm auto 0;width:20mm;height:.6mm;background:var(--gold)"></div>
-    <div style="font-size:9pt;color:rgba(255,255,255,.65);margin-top:4mm">الإصدار 1.0 — 2026</div>
+  <div style="position:absolute;right:26mm;bottom:24mm;width:118mm;text-align:center">
+    <div style="font-size:31pt;font-weight:700;color:#fff">دليل الهوية البصرية</div>
+    <div class="en" style="font-size:9.5pt;color:#E0BE5C;margin-top:2mm">Brand Identity Guidelines</div>
+    <div style="margin:5mm auto 0;width:20mm;height:.6mm;background:#E0BE5C"></div>
+    <div style="font-size:8.5pt;color:rgba(255,255,255,.7);margin-top:4mm">الإصدار 1.0 — 2026</div>
   </div>
 </section>
 
 <!-- 02 CONTENTS -->
 <section class="page">
-  <div style="position:absolute;top:0;bottom:0;right:0;width:100mm;background:var(--sand)" class="chev"></div>
+  <div class="lite" style="position:absolute;top:0;bottom:0;right:0;width:100mm"><div class="ph" style="background-image:url(assets/arch-8.jpg);background-position:28% center"></div></div>
   <div style="position:absolute;top:30mm;right:16mm;width:72mm">
     <h1 class="t"><small>CONTENTS</small>المحتويات</h1>
     <div class="rule"></div>
@@ -80,21 +84,21 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
     <div class="toc">
       <style>.toc-i{display:flex;align-items:baseline;gap:4mm;padding:3.2mm 0;border-bottom:.3mm solid var(--line)}.toc-i b{font-size:16pt;color:var(--gold);width:12mm}.toc-i span{font-size:11pt;color:var(--navy);font-weight:700;flex:1}.toc-i i{font-style:normal;font-size:8pt;color:#8b929b}</style>
       <div class="toc-i"><b>01</b><span>عن المؤتمر وجوهر العلامة</span><i>03</i></div>
-      <div class="toc-i"><b>02</b><span>فكرة الشعار ودلالاته</span><i>04</i></div>
-      <div class="toc-i"><b>03</b><span>صيغ الشعار</span><i>05</i></div>
-      <div class="toc-i"><b>04</b><span>المساحة المحمية</span><i>06</i></div>
-      <div class="toc-i"><b>05</b><span>الحد الأدنى للحجم</span><i>07</i></div>
-      <div class="toc-i"><b>06</b><span>النسخ اللونية للشعار</span><i>08</i></div>
-      <div class="toc-i"><b>07</b><span>الشعار على الخلفيات</span><i>09</i></div>
+      <div class="toc-i"><b>02</b><span>فكرة الشعار ودلالاته</span><i>05</i></div>
+      <div class="toc-i"><b>03</b><span>صيغ الشعار</span><i>06</i></div>
+      <div class="toc-i"><b>04</b><span>المساحة المحمية</span><i>07</i></div>
+      <div class="toc-i"><b>05</b><span>الحد الأدنى للحجم</span><i>08</i></div>
+      <div class="toc-i"><b>06</b><span>النسخ اللونية للشعار</span><i>09</i></div>
+      <div class="toc-i"><b>07</b><span>الشعار على الخلفيات</span><i>10</i></div>
     </div>
     <div class="toc">
-      <div class="toc-i"><b>08</b><span>الاستخدامات الخاطئة</span><i>10</i></div>
-      <div class="toc-i"><b>09</b><span>نظام الألوان</span><i>11</i></div>
-      <div class="toc-i"><b>10</b><span>الخطوط الطباعية</span><i>13</i></div>
-      <div class="toc-i"><b>11</b><span>العناصر الجرافيكية</span><i>15</i></div>
-      <div class="toc-i"><b>12</b><span>أسلوب الصور</span><i>16</i></div>
-      <div class="toc-i"><b>13</b><span>التطبيقات</span><i>17</i></div>
-      <div class="toc-i"><b>14</b><span>التواصل وملفات الشعار</span><i>21</i></div>
+      <div class="toc-i"><b>08</b><span>الاستخدامات الخاطئة</span><i>11</i></div>
+      <div class="toc-i"><b>09</b><span>نظام الألوان</span><i>13</i></div>
+      <div class="toc-i"><b>10</b><span>الخطوط الطباعية</span><i>15</i></div>
+      <div class="toc-i"><b>11</b><span>العناصر الجرافيكية</span><i>18</i></div>
+      <div class="toc-i"><b>12</b><span>أسلوب الصور</span><i>19</i></div>
+      <div class="toc-i"><b>13</b><span>التطبيقات</span><i>21</i></div>
+      <div class="toc-i"><b>14</b><span>التواصل وملفات الشعار</span><i>25</i></div>
     </div>
   </div>
   <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>02</span></div>
@@ -103,7 +107,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
 <!-- 03 ABOUT -->
 <section class="page">
   <div class="hdr" style="left:134mm"><div class="sec"><b>01</b><span>عن المؤتمر وجوهر العلامة</span></div><img src="assets/logo-mark.png"></div>
-  <div style="position:absolute;top:0;bottom:0;left:0;width:118mm;background:url(assets/photo-1.webp) 40% center/cover"></div>
+  <div style="position:absolute;top:0;bottom:0;left:0;width:118mm;background:url(assets/arch-9.jpg) 62% center/cover"></div><div style="position:absolute;top:0;bottom:0;left:118mm;width:1.4mm;background:var(--gold)"></div>
   <div class="body" style="left:134mm">
     <h1 class="t"><small>ABOUT</small>مسكنٌ كريم<br>لمجتمعٍ مستدام</h1>
     <div class="rule"></div>
@@ -116,6 +120,22 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
     </div>
   </div>
   <div class="ftr" style="left:134mm"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>03</span></div>
+</section>
+
+<!-- DIVIDER ١ -->
+<section class="page dark">
+  <div class="duo rich" style="position:absolute;inset:0"><div class="ph" style="background-image:url(assets/arch-6.jpg);background-position:40% center"></div></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(270deg,rgba(11,31,74,.95) 0%,rgba(11,31,74,.78) 42%,rgba(11,31,74,.1) 80%)"></div>
+  <div class="bignum" style="left:14mm;bottom:6mm;font-size:300pt">١</div>
+  <div style="position:absolute;right:26mm;top:50mm;width:110mm">
+    <div style="font-size:10pt;color:#E0BE5C;font-weight:700">الفصل الأول</div>
+    <div style="font-size:40pt;font-weight:700;color:#fff;line-height:1.25;margin-top:2mm">الشعار</div>
+    <div class="en" style="font-size:9pt;color:rgba(255,255,255,.6);margin-top:2mm;text-align:right">The Logo</div>
+    <div style="width:20mm;height:.8mm;background:#E0BE5C;margin-top:6mm"></div>
+    <ul class="dv-list"><li>فكرة الشعار ودلالاته</li><li>صيغ الشعار والمساحة المحمية</li><li>الحد الأدنى للحجم</li><li>النسخ اللونية والخلفيات</li><li>الاستخدامات الخاطئة</li></ul>
+  </div>
+  <img src="assets/logo-mark-white.png" style="position:absolute;top:12mm;left:16mm;height:12mm;opacity:.9">
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>04</span></div>
 </section>
 
 <!-- 04 CONCEPT -->
@@ -139,7 +159,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       </div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>04</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>05</span></div>
 </section>
 
 <!-- 05 LOGO VERSIONS -->
@@ -158,7 +178,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       </div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>05</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>06</span></div>
 </section>
 
 <!-- 06 CLEAR SPACE -->
@@ -189,7 +209,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       </div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>06</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>07</span></div>
 </section>
 
 <!-- 07 MIN SIZE -->
@@ -205,7 +225,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       <div class="ms"><img src="assets/logo-mark.png" style="height:10mm"><div class="v"><div><b class="ltr">10 mm</b><span>طباعة (الارتفاع)</span></div><div><b class="ltr">32 px</b><span>شاشات (الارتفاع)</span></div></div><div class="h">الرمز منفرداً</div></div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>07</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>08</span></div>
 </section>
 
 <!-- 08 COLOR VERSIONS -->
@@ -223,7 +243,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       <div class="cv" style="background:#fff;border:.3mm solid var(--line)"><img src="assets/logo-full-gold.png"><div class="lb" style="color:var(--gold)">أحادية ذهبية<span>الطباعة الفاخرة والحفر والتذهيب</span></div></div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>08</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>09</span></div>
 </section>
 
 <!-- 09 BACKGROUNDS -->
@@ -236,7 +256,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
     <div style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:5mm;height:112mm;margin-top:6mm">
       <div class="bg" style="background:#fff;border:.3mm solid var(--line)"><span class="do">✓</span><img class="l" src="assets/logo-full.png"></div>
       <div class="bg" style="background:var(--navy)"><span class="do">✓</span><img class="l" src="assets/logo-full-white.png"></div>
-      <div class="bg duo"><div class="ph" style="background-image:url(assets/photo-2.webp)"></div><span class="do" style="z-index:2">✓</span><img class="l" src="assets/logo-full-white.png"></div>
+      <div class="bg duo"><div class="ph" style="background-image:url(assets/arch-6.jpg)"></div><span class="do" style="z-index:2">✓</span><img class="l" src="assets/logo-full-white.png"></div>
       <div class="bg" style="background:var(--sand)"><span class="do">✓</span><img class="l" src="assets/logo-full.png"></div>
       <div class="bg" style="background:var(--navy)"><span class="dont">✕</span><img class="l" src="assets/logo-full.png"></div>
       <div class="bg" style="background:url(assets/photo-2.webp) 30% center/cover"><span class="dont">✕</span><img class="l" src="assets/logo-full.png"></div>
@@ -244,7 +264,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       <div class="bg" style="background:linear-gradient(135deg,#e2574c,#f3c623,#3fa7d6)"><span class="dont">✕</span><img class="l" src="assets/logo-full-white.png"></div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>09</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>10</span></div>
 </section>
 
 <!-- 10 MISUSE -->
@@ -265,7 +285,23 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       <div class="mu"><span class="dont">✕</span><div class="s" style="position:relative"><img src="assets/logo-full.png"><div style="position:absolute;inset:-2mm -6mm;border:.6mm solid var(--navy);border-radius:2mm"></div></div><div class="c">لا تحِط الشعار بإطار</div></div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>10</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>11</span></div>
+</section>
+
+<!-- DIVIDER ٢ -->
+<section class="page dark">
+  <div class="duo rich" style="position:absolute;inset:0"><div class="ph" style="background-image:url(assets/arch-9.jpg);background-position:30% center"></div></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(270deg,rgba(11,31,74,.95) 0%,rgba(11,31,74,.78) 42%,rgba(11,31,74,.1) 80%)"></div>
+  <div class="bignum" style="left:14mm;bottom:6mm;font-size:300pt">٢</div>
+  <div style="position:absolute;right:26mm;top:50mm;width:110mm">
+    <div style="font-size:10pt;color:#E0BE5C;font-weight:700">الفصل الثاني</div>
+    <div style="font-size:40pt;font-weight:700;color:#fff;line-height:1.25;margin-top:2mm">الألوان والخطوط</div>
+    <div class="en" style="font-size:9pt;color:rgba(255,255,255,.6);margin-top:2mm;text-align:right">Color &amp; Typography</div>
+    <div style="width:20mm;height:.8mm;background:#E0BE5C;margin-top:6mm"></div>
+    <ul class="dv-list"><li>الألوان الرئيسية</li><li>الألوان الثانوية ونسب الاستخدام</li><li>الخط المؤسسي</li><li>التسلسل الطباعي</li></ul>
+  </div>
+  <img src="assets/logo-mark-white.png" style="position:absolute;top:12mm;left:16mm;height:12mm;opacity:.9">
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>12</span></div>
 </section>
 
 <!-- 11 PRIMARY COLORS -->
@@ -292,7 +328,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       </div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>11</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>13</span></div>
 </section>
 
 <!-- 12 SECONDARY COLORS -->
@@ -320,7 +356,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       </div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>12</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>14</span></div>
 </section>
 
 <!-- 13 TYPOGRAPHY -->
@@ -353,7 +389,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       </div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>13</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>15</span></div>
 </section>
 
 <!-- 14 TYPE HIERARCHY -->
@@ -371,7 +407,23 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       <div class="th" style="border:0"><div class="m"><b>نص إنجليزي</b>Regular · تباعد حروف 15%</div><div class="en" style="font-size:11pt;color:var(--gold);text-align:right">National Housing Conference</div></div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>14</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>16</span></div>
+</section>
+
+<!-- DIVIDER ٣ -->
+<section class="page dark">
+  <div class="duo rich" style="position:absolute;inset:0"><div class="ph" style="background-image:url(assets/arch-8.jpg);background-position:25% center"></div></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(270deg,rgba(11,31,74,.95) 0%,rgba(11,31,74,.78) 42%,rgba(11,31,74,.1) 80%)"></div>
+  <div class="bignum" style="left:14mm;bottom:6mm;font-size:300pt">٣</div>
+  <div style="position:absolute;right:26mm;top:50mm;width:110mm">
+    <div style="font-size:10pt;color:#E0BE5C;font-weight:700">الفصل الثالث</div>
+    <div style="font-size:40pt;font-weight:700;color:#fff;line-height:1.25;margin-top:2mm">اللغة البصرية</div>
+    <div class="en" style="font-size:9pt;color:rgba(255,255,255,.6);margin-top:2mm;text-align:right">Visual Language</div>
+    <div style="width:20mm;height:.8mm;background:#E0BE5C;margin-top:6mm"></div>
+    <ul class="dv-list"><li>العناصر الجرافيكية</li><li>التوقيع الخطي</li><li>أسلوب الصور ومعالجتها</li></ul>
+  </div>
+  <img src="assets/logo-mark-white.png" style="position:absolute;top:12mm;left:16mm;height:12mm;opacity:.9">
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>17</span></div>
 </section>
 
 <!-- 15 GRAPHIC ELEMENTS -->
@@ -390,7 +442,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5mm">
         <div class="chev" style="background-color:var(--navy);border-radius:3mm;background-size:7mm auto"></div>
-        <div class="duo" style="border-radius:3mm;display:flex;align-items:center;justify-content:center"><div class="ph" style="background-image:url(assets/photo-1.webp)"></div><img src="assets/calligraphy-white.png" style="position:relative;width:82%"></div>
+        <div class="duo" style="border-radius:3mm;display:flex;align-items:center;justify-content:center"><div class="ph" style="background-image:url(assets/arch-7.jpg)"></div><img src="assets/calligraphy-white.png" style="position:relative;width:82%"></div>
         <div style="background:#fff;border:.3mm solid var(--line);border-radius:3mm;position:relative;overflow:hidden">
           <div style="position:absolute;right:10mm;top:10mm;bottom:10mm;width:1.2mm;background:var(--gold)"></div>
           <div style="position:absolute;right:16mm;top:12mm;font-size:16pt;font-weight:700;color:var(--navy);line-height:1.3">الإسكان<br>أولوية وطنية</div>
@@ -403,7 +455,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       </div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>15</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>18</span></div>
 </section>
 
 <!-- 16 PHOTOGRAPHY -->
@@ -416,25 +468,41 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
         <div class="rule"></div>
         <style>.pl{list-style:none}.pl li{font-size:9pt;line-height:1.7;color:#4a5461;padding:2mm 0 2mm;border-bottom:.3mm solid var(--line);display:flex;gap:2.5mm}.pl li::before{content:"";flex:none;width:2mm;height:2mm;margin-top:2mm;background:var(--gold);transform:rotate(45deg)}</style>
         <ul class="pl">
-          <li>إضاءة طبيعية دافئة، ويُفضّل ضوء الصباح أو ما قبل الغروب.</li>
-          <li>أحياء سكنية حيّة يظهر فيها الناس والعائلات بعفوية.</li>
-          <li>عمارة معاصرة ذات طابع محلي، ومساحات خضراء ومشاة.</li>
-          <li>إبراز الاستدامة: الطاقة الشمسية والتشجير وجودة الحياة.</li>
+          <li>عمارة سكنية معاصرة بخطوط نظيفة وإيقاع متكرر: شرفات، واجهات، منحنيات.</li>
+          <li>زوايا تصوير منخفضة تُبرز الامتداد العمودي والطموح.</li>
+          <li>سماء صافية ومساحات فارغة تتيح وضع الشعار والنصوص.</li>
+          <li>إضاءة طبيعية ناعمة، وألوان محايدة تميل إلى الأبيض والأزرق.</li>
           <li>في المواد الترويجية تُعالَج الصور بأسلوب أحادي أزرق (Duotone) كما في التصميم الرئيسي.</li>
           <li>تجنّب الصور المزدحمة أو المعدّلة بإفراط.</li>
         </ul>
       </div>
       <div style="display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:1fr 1fr;gap:5mm">
-        <div style="grid-row:span 2;border-radius:3mm;background:url(assets/photo-1.webp) 55% center/cover;position:relative"><span class="do">✓</span></div>
-        <div class="duo" style="border-radius:3mm"><div class="ph" style="background-image:url(assets/photo-2.webp)"></div><span class="do" style="z-index:2">✓</span><div style="position:absolute;bottom:5mm;right:5mm;color:#fff"><div style="font-size:7.5pt;color:#D9B54A;font-weight:700">المعالجة الرئيسية</div><div style="font-size:12pt;font-weight:700">أحادي أزرق Duotone</div></div></div>
-        <div style="border-radius:3mm;background:url(assets/photo-2.webp) 70% center/cover;position:relative;overflow:hidden">
+        <div style="grid-row:span 2;border-radius:3mm;background:url(assets/arch-8.jpg) 30% center/cover;position:relative"><span class="do">✓</span><div style="position:absolute;bottom:5mm;right:5mm;font-size:12pt;font-weight:700;color:var(--navy)">الصورة الطبيعية</div></div>
+        <div class="duo rich" style="border-radius:3mm"><div class="ph" style="background-image:url(assets/arch-6.jpg)"></div><span class="do" style="z-index:2">✓</span><div style="position:absolute;bottom:5mm;right:5mm;color:#fff"><div style="font-size:7.5pt;color:#D9B54A;font-weight:700">المعالجة الرئيسية</div><div style="font-size:12pt;font-weight:700">أحادي أزرق Duotone</div></div></div>
+        <div style="border-radius:3mm;background:url(assets/arch-7.jpg) 20% center/cover;position:relative;overflow:hidden">
           <div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(28,69,146,.92),rgba(28,69,146,.1) 70%)"></div>
           <div style="position:absolute;bottom:5mm;right:5mm;left:5mm;color:#fff"><div style="font-size:7.5pt;color:var(--gold);font-weight:700">معالجة مقترحة</div><div style="font-size:12pt;font-weight:700">تدرّج أزرق لإبراز النصوص</div></div>
         </div>
       </div>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>16</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>19</span></div>
+</section>
+
+<!-- DIVIDER ٤ -->
+<section class="page dark">
+  <div class="duo rich" style="position:absolute;inset:0"><div class="ph" style="background-image:url(assets/arch-7.jpg);background-position:10% center"></div></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(270deg,rgba(11,31,74,.95) 0%,rgba(11,31,74,.78) 42%,rgba(11,31,74,.1) 80%)"></div>
+  <div class="bignum" style="left:14mm;bottom:6mm;font-size:300pt">٤</div>
+  <div style="position:absolute;right:26mm;top:50mm;width:110mm">
+    <div style="font-size:10pt;color:#E0BE5C;font-weight:700">الفصل الرابع</div>
+    <div style="font-size:40pt;font-weight:700;color:#fff;line-height:1.25;margin-top:2mm">التطبيقات</div>
+    <div class="en" style="font-size:9pt;color:rgba(255,255,255,.6);margin-top:2mm;text-align:right">Applications</div>
+    <div style="width:20mm;height:.8mm;background:#E0BE5C;margin-top:6mm"></div>
+    <ul class="dv-list"><li>القرطاسية الرسمية</li><li>مواد الفعالية</li><li>المنصّات الرقمية</li><li>العروض التقديمية واللوحات</li></ul>
+  </div>
+  <img src="assets/logo-mark-white.png" style="position:absolute;top:12mm;left:16mm;height:12mm;opacity:.9">
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>20</span></div>
 </section>
 
 <!-- 17 STATIONERY -->
@@ -492,7 +560,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
     </div>
     <div style="position:absolute;bottom:-1mm;right:0;display:flex;gap:6mm;font-size:7.5pt;color:#7a828c"><span>ورق رسمي A4</span><span>·</span><span>بطاقة عمل 85×55 مم (وجهان)</span><span>·</span><span>حافظة أوراق</span></div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>17</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>21</span></div>
 </section>
 
 <!-- 18 EVENT -->
@@ -502,7 +570,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
     <h1 class="t" style="font-size:20pt"><small>EVENT MATERIALS</small>مواد الفعالية</h1>
     <!-- roll-up 85x200 -> 54x128 -->
     <div class="shadow" style="position:absolute;right:0;top:18mm;width:56mm;height:130mm;background:var(--navy);overflow:hidden">
-      <div style="position:absolute;top:0;left:0;right:0;height:62mm;background:url(assets/photo-1.webp) 60% center/cover"></div>
+      <div style="position:absolute;top:0;left:0;right:0;height:62mm;background:url(assets/arch-8.jpg) 22% center/cover"></div>
       <svg viewBox="0 0 100 30" preserveAspectRatio="none" style="position:absolute;top:50mm;left:0;width:100%;height:16mm"><path d="M0 0 Q50 40 100 0 L100 30 L0 30Z" fill="#1C4592"/><path d="M0 0 Q50 40 100 0" fill="none" stroke="#A0780B" stroke-width="2.4"/></svg>
       <img src="assets/logo-full-white.png" style="position:absolute;top:68mm;left:50%;transform:translateX(-50%);height:36mm">
       <div style="position:absolute;bottom:8mm;left:0;right:0;text-align:center;color:#fff">
@@ -539,7 +607,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
     </div>
     <div style="position:absolute;bottom:-1mm;right:0;display:flex;gap:6mm;font-size:7.5pt;color:#7a828c"><span>رول أب 85×200 سم</span><span>·</span><span>بطاقة تعريف</span><span>·</span><span>شاشة المنصة 16:9</span><span>·</span><span>دفتر ملاحظات</span><span>·</span><span>ملصق دائري</span></div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>18</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>22</span></div>
 </section>
 
 <!-- 19 DIGITAL -->
@@ -554,7 +622,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
         <img src="assets/logo-horizontal.png" style="height:7mm">
         <div style="display:flex;gap:4mm;font-size:5.5pt;color:var(--navy);font-weight:700;align-items:center"><span>الرئيسية</span><span>عن المؤتمر</span><span>المحاور</span><span>البرنامج</span><span>المتحدثون</span><span style="background:var(--gold);color:#fff;padding:1mm 3mm;border-radius:1mm">سجّل الآن</span></div>
       </div>
-      <div style="position:relative;height:60mm;background:url(assets/photo-1.webp) center/cover">
+      <div style="position:relative;height:60mm;background:url(assets/arch-7.jpg) 30% 40%/cover">
         <div style="position:absolute;inset:0;background:linear-gradient(270deg,rgba(28,69,146,.95) 10%,rgba(28,69,146,.2))"></div>
         <div style="position:absolute;right:8mm;top:12mm;color:#fff;width:70mm">
           <div style="font-size:6pt;color:#E0BE5C;font-weight:700">المؤتمر الوطني للإسكان 2026</div>
@@ -573,7 +641,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
     <div style="position:absolute;right:0;top:121mm;font-size:7pt;color:#7a828c">* الأرقام في النماذج لأغراض توضيحية فقط.</div>
     <!-- social posts -->
     <div class="shadow" style="position:absolute;left:58mm;top:18mm;width:50mm;height:50mm;background:var(--navy);overflow:hidden">
-      <div style="position:absolute;inset:0;background:url(assets/photo-2.webp) center/cover"></div>
+      <div style="position:absolute;inset:0;background:url(assets/arch-6.jpg) 70% center/cover"></div>
       <div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(28,69,146,.97) 30%,rgba(28,69,146,0) 75%)"></div>
       <img src="assets/logo-mark-white.png" style="position:absolute;top:3mm;right:3mm;height:9mm">
       <div style="position:absolute;bottom:5mm;right:4mm;left:4mm;color:#fff"><div style="font-size:5pt;color:#E0BE5C;font-weight:700">المحور الثالث</div><div style="font-size:9pt;font-weight:700;line-height:1.3">الأحياء المستدامة<br>وجودة الحياة</div></div>
@@ -601,7 +669,7 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
     </div>
     <div style="position:absolute;bottom:-1mm;left:0;display:flex;gap:6mm;font-size:7.5pt;color:#7a828c"><span>منشورات التواصل 1080×1080 بكسل</span><span>·</span><span>صورة الحساب</span><span>·</span><span>الموقع الإلكتروني</span></div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>19</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>23</span></div>
 </section>
 
 <!-- 20 PRESENTATION + SIGNAGE -->
@@ -654,19 +722,18 @@ h3{font-size:12pt;color:var(--navy);margin-bottom:1.5mm}
       <p style="font-size:8.5pt">• مقاس العرض القياسي 16:9.</p>
     </div>
   </div>
-  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>20</span></div>
+  <div class="ftr"><span>دليل الهوية البصرية — المؤتمر الوطني للإسكان</span><span>24</span></div>
 </section>
 
 <!-- 21 BACK COVER -->
-<section class="page dark chev" style="background-color:var(--navy)">
-  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.06),transparent 60%)"></div>
-  <div style="position:absolute;top:40mm;left:0;right:0;text-align:center">
-    <img src="assets/logo-full-white.png" style="height:72mm">
-  </div>
-  <div style="position:absolute;bottom:30mm;left:0;right:0;text-align:center">
-    <div style="font-size:11pt;color:#fff;font-weight:700">ملفات الشعار والاستفسارات</div>
-    <p style="font-size:9pt;margin-top:2mm">يتوفّر الشعار بصيغ PNG بجميع نسخه اللونية. لأي استخدام غير مذكور في هذا الدليل، يُرجى الرجوع إلى إدارة الاتصال المؤسسي قبل النشر.</p>
-    <div class="ltr" style="margin-top:4mm;font-size:9pt;color:#E0BE5C">www.website.com · info@website.com</div>
+<section class="page dark">
+  <div class="duo rich" style="position:absolute;inset:0"><div class="ph" style="background-image:url(assets/arch-8.jpg);background-position:center"></div></div>
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 70% 80% at 50% 50%,rgba(11,31,74,.88),rgba(11,31,74,.35))"></div>
+  <div style="position:absolute;top:30mm;left:0;right:0;text-align:center"><img src="assets/logo-full-white.png" style="height:74mm"></div>
+  <div style="position:absolute;bottom:28mm;left:50mm;right:50mm;text-align:center">
+    <img src="assets/calligraphy-white.png" style="width:46mm;opacity:.85;margin-bottom:5mm">
+    <p style="font-size:9pt">يتوفّر الشعار بصيغ PNG بجميع نسخه اللونية. لأي استخدام غير مذكور في هذا الدليل، يُرجى الرجوع إلى إدارة الاتصال المؤسسي قبل النشر.</p>
+    <div class="ltr" style="margin-top:3mm;font-size:9pt;color:#E0BE5C">www.website.com · info@website.com</div>
   </div>
   <div style="position:absolute;bottom:0;left:0;right:0;height:2mm;background:var(--gold)"></div>
 </section>
