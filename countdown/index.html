@@ -192,7 +192,7 @@
     <div class="row">
       <div>
         <label for="mins">مدة العد (دقائق)</label>
-        <input id="mins" class="ltr" type="number" min="0.1" step="0.5" value="5">
+        <input id="mins" class="ltr" type="number" min="0.1" step="0.5" value="1">
       </div>
       <div>
         <label for="speed">ثوانٍ بين كل رقم</label>
@@ -233,7 +233,7 @@
       <circle class="ring" id="ring" cx="100" cy="100" r="90"/>
     </svg>
     <div class="timer-text">
-      <div id="time">05:00</div>
+      <div id="time">01:00</div>
       <div id="timeLabel">على ظهور الكرت</div>
     </div>
   </div>
@@ -311,7 +311,7 @@
     PIN = digitsOnly($('pin').value);
     if (PIN.length !== 14) return;
     $('pin').value = ''; $('pin').type = 'password'; checkPin(); // لا نُبقي الرقم ظاهراً في الحقل
-    var mins = parseFloat($('mins').value) || 5;
+    var mins = parseFloat($('mins').value) || 1;
     total = remaining = Math.max(1, Math.round(mins * 60));
     var val = $('value').value || '10';
     $('cValue').textContent = val; $('headValue').textContent = val;
