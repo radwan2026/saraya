@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+      background: linear-gradient(160deg, #1f4e79, #0e2a47); color: #1b1b1b; padding: 16px;
+    }
+    .card {
+      width: 100%; max-width: 420px; background: #fff; border-radius: 18px;
+      padding: 28px 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25);
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; text-align: center; color: #1f4e79; }
+    p.sub { margin: 0 0 22px; text-align: center; color: #666; font-size: 15px; }
+    label { display: block; font-weight: 600; margin: 14px 0 6px; }
+    input {
+      width: 100%; padding: 14px; font-size: 17px; border: 1.5px solid #ccd5e0;
+      border-radius: 10px; outline: none; font-family: inherit;
+    }
+    input:focus { border-color: #1f4e79; }
+    input[type=tel] { direction: ltr; text-align: right; }
+    .hint { font-size: 13px; color: #888; margin-top: 4px; }
+    button {
+      width: 100%; margin-top: 22px; padding: 15px; font-size: 18px; font-weight: 700;
+      color: #fff; background: #e8a317; border: 0; border-radius: 10px; cursor: pointer; font-family: inherit;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    .msg { margin-top: 18px; padding: 14px; border-radius: 10px; text-align: center; font-size: 16px; display: none; }
+    .msg.ok { display: block; background: #e6f6ea; color: #17692f; }
+    .msg.err { display: block; background: #fdeaea; color: #a12626; }
+    .done { text-align: center; font-size: 60px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1><?= eventTitle ?></h1>
+    <p class="sub">سجّل اسمك للدخول في السحب العشوائي على الجوائز</p>
+
+    <form id="f" novalidate>
+      <label for="name">الاسم الثلاثي</label>
+      <input id="name" name="name" autocomplete="name" placeholder="مثال: محمد أحمد علي" required>
+
+      <label for="phone">رقم الهاتف</label>
+      <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07xxxxxxxx" required>
+      <div class="hint">يُسمح بالتسجيل مرة واحدة فقط لكل شخص ولكل رقم هاتف.</div>
+
+      <button id="btn" type="submit">تسجيل</button>
+    </form>
+
+    <div id="msg" class="msg"></div>
+  </div>
+
+  <script>
+    var KEY = 'raffle_registered';
+    var form = document.getElementById('f');
+    var btn = document.getElementById('btn');
+    var msg = document.getElementById('msg');
+
+    function show(text, ok) {
+      msg.textContent = text;
+      msg.className = 'msg ' + (ok ? 'ok' : 'err');
+    }
+    function lockForm(text) {
+      form.innerHTML = '<div class="done">✅</div>';
+      show(text, true);
+    }
+
+    // طبقة إضافية: إن كان هذا الجهاز سجّل من قبل لا نُظهر الفورم
+    try {
+      var prev = localStorage.getItem(KEY);
+      if (prev) lockForm('لقد سجّلت مسبقاً من هذا الجهاز. ' + prev);
+    } catch (e) {}
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('name').value.trim();
+      var phone = document.getElementById('phone').value.trim();
+      if (name.split(/\s+/).filter(Boolean).length < 3) {
+        return show('الرجاء كتابة الاسم الثلاثي كاملاً.', false);
+      }
+      if (phone.replace(/[^\d٠-٩۰-۹]/g, '').length < 9) {
+        return show('رقم الهاتف غير صحيح.', false);
+      }
+      btn.disabled = true; btn.textContent = 'جارٍ التسجيل...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false; btn.textContent = 'تسجيل';
+          if (res.ok) {
+            try { localStorage.setItem(KEY, 'رقم مشاركتك: ' + res.id); } catch (e) {}
+            lockForm(res.message);
+          } else {
+            show(res.message, false);
+          }
+        })
+        .withFailureHandler(function () {
+          btn.disabled = false; btn.textContent = 'تسجيل';
+          show('حدث خطأ في الاتصال، حاول مرة أخرى.', false);
+        })
+        .register(name, phone);
+    });
+  </script>
+</body>
+</html>

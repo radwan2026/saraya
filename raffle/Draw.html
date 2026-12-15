@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+      background: radial-gradient(circle at top, #23466e, #0b1a2c); color: #fff; text-align: center; padding: 24px;
+    }
+    h1 { font-size: 34px; margin: 10px 0 4px; }
+    .stats { color: #b9c9dc; font-size: 17px; margin-bottom: 24px; }
+    .panel { max-width: 720px; margin: 0 auto; }
+    input, button {
+      font-family: inherit; font-size: 18px; padding: 12px 16px; border-radius: 10px; border: 0;
+    }
+    input { width: 100%; max-width: 360px; margin: 6px; text-align: center; }
+    button { background: #e8a317; color: #1b1b1b; font-weight: 800; cursor: pointer; margin: 6px; min-width: 200px; }
+    button:disabled { opacity: .5; cursor: wait; }
+    .screen {
+      margin: 26px auto; min-height: 170px; border-radius: 20px; background: rgba(255,255,255,.07);
+      border: 2px solid rgba(255,255,255,.15); display: flex; flex-direction: column; justify-content: center; padding: 20px;
+    }
+    #rolling { font-size: 44px; font-weight: 800; min-height: 60px; }
+    #rolling.win { color: #ffd34d; text-shadow: 0 0 24px rgba(255, 211, 77, .7); animation: pop .5s ease; }
+    #prizeLabel { font-size: 20px; color: #ffd34d; margin-top: 8px; }
+    #winPhone { font-size: 18px; color: #b9c9dc; direction: ltr; margin-top: 6px; }
+    @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; background: rgba(255,255,255,.05); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,.1); }
+    th { background: rgba(255,255,255,.1); }
+    .err { color: #ff8a8a; margin-top: 10px; min-height: 22px; }
+    #login { margin-top: 80px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>🎁 <?= eventTitle ?></h1>
+
+    <div id="login">
+      <p>أدخل كلمة سر لوحة السحب</p>
+      <input id="pw" type="password" placeholder="كلمة السر">
+      <br><button id="loginBtn">دخول</button>
+      <div id="loginErr" class="err"></div>
+    </div>
+
+    <div id="main" class="hidden">
+      <div class="stats" id="stats"></div>
+      <input id="prize" placeholder="اسم الجائزة (مثال: الجائزة الأولى - هاتف ذكي)">
+      <br><button id="drawBtn">🎲 اسحب فائزاً</button>
+      <div id="drawErr" class="err"></div>
+
+      <div class="screen">
+        <div id="rolling">جاهز للسحب</div>
+        <div id="prizeLabel"></div>
+        <div id="winPhone"></div>
+      </div>
+
+      <h2>الفائزون</h2>
+      <table>
+        <thead><tr><th>#</th><th>الاسم</th><th>الهاتف</th><th>الجائزة</th></tr></thead>
+        <tbody id="winners"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    var password = '';
+    var names = [];
+    var $ = function (id) { return document.getElementById(id); };
+
+    function render(state) {
+      names = state.names;
+      $('stats').textContent = 'إجمالي المشتركين: ' + state.total + ' — المؤهلون للسحب: ' + state.eligibleCount;
+      $('winners').innerHTML = '';
+      state.winners.forEach(function (w, i) {
+        var tr = document.createElement('tr');
+        [i + 1, w.name, w.phone, w.prize].forEach(function (v) {
+          var td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+        });
+        $('winners').appendChild(tr);
+      });
+    }
+
+    function refresh(cb) {
+      google.script.run
+        .withSuccessHandler(function (s) { render(s); if (cb) cb(); })
+        .withFailureHandler(function (e) { $('loginErr').textContent = e.message; })
+        .getDrawState(password);
+    }
+
+    $('loginBtn').onclick = function () {
+      password = $('pw').value;
+      $('loginErr').textContent = '';
+      refresh(function () {
+        $('login').classList.add('hidden');
+        $('main').classList.remove('hidden');
+      });
+    };
+    $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('loginBtn').click(); });
+
+    $('drawBtn').onclick = function () {
+      $('drawErr').textContent = '';
+      if (!names.length) { $('drawErr').textContent = 'لا يوجد مشتركون مؤهلون للسحب.'; return; }
+      var prize = $('prize').value.trim() || 'جائزة';
+      $('drawBtn').disabled = true;
+      $('rolling').className = '';
+      $('prizeLabel').textContent = '';
+      $('winPhone').textContent = '';
+
+      // عرض متحرك للأسماء أثناء انتظار نتيجة السحب من الخادم
+      var start = Date.now(), result = null, failed = null, delay = 50;
+      function tick() {
+        $('rolling').textContent = names[Math.floor(Math.random() * names.length)];
+        var elapsed = Date.now() - start;
+        if ((result || failed) && elapsed > 4000) return finish();
+        if (elapsed > 2500) delay = Math.min(delay * 1.12, 400);
+        setTimeout(tick, delay);
+      }
+      function finish() {
+        $('drawBtn').disabled = false;
+        if (failed) { $('rolling').textContent = 'جاهز للسحب'; $('drawErr').textContent = failed; return; }
+        $('rolling').textContent = result.name;
+        $('rolling').className = 'win';
+        $('prizeLabel').textContent = '🏆 ' + result.prize + ' — رقم المشاركة ' + result.id;
+        $('winPhone').textContent = result.phone;
+        refresh();
+      }
+      tick();
+      google.script.run
+        .withSuccessHandler(function (r) { result = r; })
+        .withFailureHandler(function (e) { failed = e.message; })
+        .drawWinner(password, prize);
+    };
+  </script>
+</body>
+</html>
