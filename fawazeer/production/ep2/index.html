@@ -1,0 +1,226 @@
+<!DOCTYPE html><html lang="ar" dir="ltr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Cairo;font-weight:400;src:url(node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff2)}
+@font-face{font-family:Cairo;font-weight:700;src:url(node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff2)}
+@font-face{font-family:Cairo;font-weight:900;src:url(node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff2)}
+@font-face{font-family:Lalezar;src:url(node_modules/@fontsource/lalezar/files/lalezar-arabic-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:Cairo}
+.L{position:absolute;inset:0}
+.bg{position:absolute;inset:0;overflow:hidden;opacity:0}
+.bg img{position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover;transform-origin:50% 50%}
+#vig{background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%);pointer-events:none}
+.glow{position:absolute;border-radius:50%;mix-blend-mode:screen;background:radial-gradient(circle,rgba(255,190,90,.55),rgba(255,150,50,0) 70%)}
+.ch{position:absolute;bottom:0;transform-origin:50% 100%;opacity:0}
+.ch img{display:block;height:100%;filter:drop-shadow(0 0 18px rgba(0,0,0,.55))}
+#sub{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);width:1120px;background:rgba(12,16,34,.82);border:3px solid #d8a24a;border-radius:22px;padding:22px 40px 26px;color:#fff;font-weight:700;font-size:44px;line-height:1.55;text-align:center;opacity:0;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#sub .nm{position:absolute;top:-30px;right:40px;padding:4px 26px;border-radius:14px;font-family:Lalezar;font-size:36px;color:#111;line-height:1.4}
+#bug{position:absolute;top:28px;left:34px;display:flex;align-items:center;gap:14px;opacity:0}
+#bug img{width:120px;height:120px;border-radius:20px;-webkit-mask-image:radial-gradient(circle,#000 62%,transparent 72%)}
+#bug span{font-family:Lalezar;font-size:34px;color:#f3d27a;text-shadow:0 3px 8px #000}
+.card{position:absolute;top:70px;left:50%;transform:translateX(-50%);text-align:center;opacity:0;background:linear-gradient(180deg,rgba(90,20,20,.92),rgba(40,8,8,.92));border:4px solid #e2b04f;border-radius:26px;padding:14px 60px 18px;box-shadow:0 12px 50px rgba(0,0,0,.6)}
+.card .k{font-family:Lalezar;font-size:44px;color:#f3d27a}
+.card .n{font-family:Lalezar;font-size:84px;color:#fff;line-height:1.15}
+.card .r{font-size:36px;color:#f8e3b0;font-weight:700}
+#title{display:flex;align-items:center;justify-content:center}
+#nb{position:absolute;width:980px;left:50%;top:120px;transform:translateX(-50%);background:#f6ecd2;border-radius:18px;padding:34px 60px 40px 50px;box-shadow:0 20px 60px rgba(0,0,0,.6);opacity:0;background-image:repeating-linear-gradient(180deg,transparent 0 63px,rgba(70,110,170,.35) 63px 65px);border-right:14px solid #9b2c2c}
+#nb h2{font-family:Lalezar;font-size:56px;color:#7b241c;margin-bottom:6px}
+#nb .ln{font-size:38px;font-weight:700;color:#232;line-height:64px;opacity:0;white-space:nowrap}
+#nb .ln b{color:#7b241c}
+#mag{position:absolute;left:0;top:0;width:210px;height:210px;border-radius:50%;border:14px solid #5a3b1c;box-shadow:inset 0 0 30px rgba(255,255,255,.6),0 10px 30px rgba(0,0,0,.5);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),rgba(200,230,255,.08) 60%);opacity:0}
+#mag:after{content:"";position:absolute;width:30px;height:150px;background:linear-gradient(90deg,#6b4423,#3e2612);border-radius:10px;left:150px;top:160px;transform:rotate(-45deg);transform-origin:top left}
+.big{position:absolute;width:100%;text-align:center;font-family:Lalezar;color:#ffd36b;text-shadow:0 0 30px rgba(255,170,40,.8),0 6px 14px #000;opacity:0}
+.fs{position:absolute;bottom:0;opacity:0;transform-origin:50% 100%}
+.fs img{display:block;height:640px}
+.fs .tag{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);font-family:Lalezar;font-size:48px;color:#fff;background:#7b241c;border:3px solid #e2b04f;border-radius:16px;padding:2px 30px;white-space:nowrap}
+.fs .num{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:96px;height:96px;border-radius:50%;background:#e2b04f;color:#3a1505;font-family:Lalezar;font-size:64px;text-align:center;line-height:104px;opacity:0;box-shadow:0 0 30px rgba(255,200,80,.8)}
+#qm{position:absolute;left:0;top:0;font-family:Lalezar;font-size:120px;color:#ffd36b;text-shadow:0 0 24px rgba(255,180,40,.9),0 4px 10px #000;opacity:0}
+#black{background:#000;opacity:0}
+#flash{background:#fff;opacity:0}
+#spot{opacity:0}
+#sil{position:absolute;bottom:0;left:40px;height:900px;filter:brightness(0) drop-shadow(0 0 2px rgba(255,220,150,.4));opacity:0}
+#beam{position:absolute;inset:0;opacity:0}
+#logo{position:absolute;left:50%;top:50%;width:620px;height:620px;opacity:0;-webkit-mask-image:radial-gradient(circle,#000 60%,transparent 71%)}
+.tx{position:absolute;width:100%;text-align:center;color:#fff;opacity:0}
+.dust{position:absolute;width:6px;height:6px;border-radius:50%;background:rgba(255,220,160,.7);filter:blur(1px)}
+#clk{position:absolute;top:34px;left:1420px;width:460px;text-align:center;font-family:Cairo;font-weight:900;font-size:36px;color:#fff;background:rgba(12,16,34,.85);border:3px solid #e2b04f;border-radius:18px;padding:8px 10px;opacity:0;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#clk b{font-family:Cairo;color:#ffd36b;font-size:44px;font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
+#root{position:fixed;left:0;top:0;width:1920px;height:1080px;overflow:hidden;direction:rtl;contain:strict}
+</style></head><body><div id="root">
+<div class="bg" id="bgSquare"><img src="img/bg_square.jpg"></div>
+<div class="bg" id="bgShop"><img src="img/bg_square.jpg"></div>
+<div class="L" id="glows"></div>
+<div class="L" id="dusts"></div>
+<div class="L" id="vig"></div>
+<div class="L" id="intro">
+  <div class="L" id="spot"></div>
+  <img id="sil" src="img/c_abufatin.png">
+  <div class="big" id="epn" style="top:330px;font-size:120px"></div>
+  <img id="logo" src="img/9.jpg">
+</div>
+<div id="chars"></div>
+<div id="qm">؟</div>
+<div id="nb"><h2>مفكرة أبو فطين 🔍</h2><div id="nbl"></div></div>
+<div id="mag"></div>
+<div id="cards"></div>
+<div class="big" id="invT" style="top:380px;font-size:130px">التحقيق يبدأ</div>
+<div id="fz"></div>
+<div class="big" id="whoT" style="top:70px;font-size:150px">مَن أخذ الصينية؟</div>
+<div class="tx" id="end1" style="top:770px;font-family:Lalezar;font-size:72px;color:#ffd36b;text-shadow:0 4px 12px #000">الحل غداً في نفس الموعد</div>
+<div class="tx" id="end2" style="top:880px;font-size:44px;font-weight:700;text-shadow:0 3px 10px #000">💬 اكتبوا إجابتكم في التعليقات</div>
+<div id="clk">🕌 أذان المغرب بعد <b>15:00</b></div>
+<div id="bug"><img src="img/9.jpg"><span>الحلقة ٢ · صينية الكنافة</span></div>
+<div id="sub"><span class="nm"></span><div class="tt"></div></div>
+<div class="L" id="flash"></div>
+<div class="L" id="black"></div>
+</div><script>
+let TL=null;
+const C={abufatin:{n:"أبو فطين",c:"#4fd1c5",img:"img/c_abufatin.png"},fahlawi:{n:"فهلوي",c:"#f6ad55",img:"img/c_fahlawi.png"},
+salim:{n:"العم سليم",c:"#fc8181",img:"img/c_salim.png"},omar:{n:"عمر",c:"#f6e05e",img:"img/c_omar.png"},
+mahfouz:{n:"العم محفوظ",c:"#9ae6b4",img:"img/c_mahfouz.png"},samir:{n:"سمير",c:"#90cdf4",img:"img/c_samir.png"},farmer:{n:"الحاج منصور",c:"#d6bcfa",img:"img/c_farmer.png"},neighbor:{n:"الخالة أم سعيد",c:"#fbb6ce",img:"img/c_neighbor.png"}};
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const lin=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const eob=x=>{const c1=1.5,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const win=(t,a,b,fi=.4,fo=.4)=>Math.min(lin(t,a,a+fi),1-lin(t,b-fo,b));
+// characters on stage: [who, side, tIn, tOut, opts]
+let STAGE=[];
+function init(tl){
+  TL=tl;const M=tl.marks;
+  STAGE=[
+   ["fahlawi","R",8.5,M.samir_in-.4,{h:900}],["abufatin","L",M.abufatin_in-.3,M.shop-.4,{h:900}],
+   ["samir","R",M.samir_in,M.salim_in-.4,{h:900}],["salim","R",M.salim_in,M.shop-.4,{h:1300,crop:.47,dx:225}],
+   ["omar","R",M.shop+.3,M.inv-.4,{h:900}],["abufatin","L",M.abufatin_shop-.3,M.inv-.4,{h:900}],
+   ["fahlawi","L",M.inv+.6,M.recap-.2,{h:880}],
+   ["farmer","R",M.card0+.3,M.card1-.2,{h:900}],["neighbor","R",M.card1+.3,M.card2-.2,{h:900}],["mahfouz","R",M.card2+.3,M.recap-.2,{h:900}],
+   ["abufatin","L",M.recap+.2,144.8,{h:960}],
+   ["fahlawi","C",M.outro+.4,M.endcard-.1,{h:900}],
+  ];
+  const ch=$("chars");
+  STAGE.forEach((s,i)=>{const d=document.createElement("div");d.className="ch";d.id="ch"+i;d.style.height=s[4].h+"px";
+    d.innerHTML=`<img src="${C[s[0]].img}">`;if(s[4].crop){d.style.clipPath=`inset(0 0 ${s[4].crop*100}% 0)`;d.style.bottom=(-s[4].crop*s[4].h)+"px"}ch.appendChild(d)});
+  // suspect cards
+  const sus=[["المشتبه به الأول","farmer","المزارع"],["المشتبه به الثاني","neighbor","الجارة"],["المشتبه به الثالث","mahfouz","المسحراتي"]];
+  sus.forEach((s,i)=>{const d=document.createElement("div");d.className="card";d.id="card"+i;d.innerHTML=`<div class="k">${s[0]}</div><div class="n">${C[s[1]].n}</div><div class="r">${s[2]}</div>`;$("cards").appendChild(d)});
+  [["حل لغز الأمس","الفاعل: سمير","الفانوس كان مطفأً.. فكيف أبهره نوره؟"],["العبرة","الأمانة لا تحتاج إلى شاهد","والخيانة تفضح نفسها ولو بكلمة"]].forEach((c,i)=>{const d=document.createElement("div");d.className="card";d.id="card"+(3+i);d.innerHTML=`<div class="k">${c[0]}</div><div class="n" style="font-size:${i?66:84}px">${c[1]}</div><div class="r">${c[2]}</div>`;$("cards").appendChild(d)});
+  // notebook lines
+  const NL=[["عمر","لم يبقَ على أذان المغرب إلا ربع ساعة."],["منصور","كنت أسقي الورد، والطين ملء يديّ."],["أم سعيد","كنت أقلي السمبوسة للإفطار."],["محفوظ","أذّن المغرب فأفطرت على تمرة."]];
+  $("nbl").innerHTML=NL.map((l,i)=>`<div class="ln" id="nl${i}">✎ <b>${l[0]}:</b> «${l[1]}»</div>`).join("");
+  // freeze suspects
+  ["farmer","neighbor","mahfouz"].forEach((w,i)=>{const d=document.createElement("div");d.className="fs";d.id="fs"+i;d.style.left=(130+i*580)+"px";
+    d.innerHTML=`<img src="${C[w].img}"><div class="tag">${C[w].n}</div><div class="num">${["١","٢","٣"][i]}</div>`;$("fz").appendChild(d)});
+  // lantern glows (shop) & square
+  const G=[["sq",466,470,150],["sq",620,450,120],["sq",1752,420,180],["sq",1622,440,130],["sq",933,550,110]];
+  G.forEach((g,i)=>{const d=document.createElement("div");d.className="glow";d.id="g"+i;d.dataset.s=g[0];d.style.left=(g[1]-g[3])+"px";d.style.top=(g[2]-g[3])+"px";d.style.width=d.style.height=(2*g[3])+"px";$("glows").appendChild(d)});
+  window.G=G;
+  for(let i=0;i<40;i++){const d=document.createElement("div");d.className="dust";d.id="d"+i;$("dusts").appendChild(d)}
+}
+function lineAt(t){for(const e of TL.events) if(t>=e.t0-.15&&t<=e.t1+.35) return e; return null}
+function envAt(e,t){if(!e||t<e.t0||t>e.t1)return 0;const a=TL.env[e.id];return a[Math.min(a.length-1,Math.floor((t-e.t0)*25))]||0}
+function render(t){
+  const M=TL.marks;
+  // backgrounds
+  const sq=Math.max(win(t,7.9,M.shop+.4,.25,.6),win(t,M.outro-.2,180,.6,.01));
+  const shop=win(t,M.shop-.2,M.outro+.2,.6,.6);
+  $("bgSquare").style.opacity=Math.max(sq, t<8?lin(t,0,1)*.0:0);
+  $("bgShop").style.opacity=shop;
+  const sqi=$("bgSquare").firstChild, shi=$("bgShop").firstChild;
+  if(t<M.shop) sqi.style.transform=`scale(${1.04+.08*lin(t,8,M.shop)}) translate(${-20*lin(t,8,M.shop)}px,${-10*lin(t,8,M.shop)}px)`;
+  else sqi.style.transform=`scale(${1.12-.06*lin(t,165,180)}) translate(-40px,-6px)`;
+  let ss,tx=0,ty=0,f="none";
+  if(t<M.inv){ss=1.5;tx=200-30*lin(t,M.shop,M.inv);ty=-160}
+  else if(t<M.recap){ss=1.6;tx=120;ty=-150+10*Math.sin(t*.05)}
+  else if(t<145){ss=1.6+.1*lin(t,M.recap,145);tx=120;ty=-150;f=`blur(${4*lin(t,M.recap,M.recap+1)}px) brightness(${1-.35*lin(t,M.recap,M.recap+1)})`}
+  else {ss=1.4;tx=100;ty=-100;f=`grayscale(1) brightness(.45) blur(3px)`}
+  shi.style.transform=`scale(${ss}) translate(${tx}px,${ty}px)`;shi.style.filter=f;
+  // glows flicker
+  G.forEach((g,i)=>{const el=$("g"+i);const vis=g[0]=="shop"?shop*(t<145?1:0)*(t>M.recap?.4:1):sq;
+    const fl=.65+.2*Math.sin(t*7.3+i*1.7)+.12*Math.sin(t*13.1+i*3.3);el.style.opacity=vis*fl*(g[0]=="sq"?.55:.6)});
+  // dust
+  for(let i=0;i<40;i++){const el=$("d"+i);const sp=8+((i*37)%13);const x=((i*211)%1920)+40*Math.sin(t*.3+i);const y=1080-(((t*sp)+i*97)%1180);
+    el.style.transform=`translate(${x}px,${y}px)`;el.style.opacity=(t>8&&t<145||t>165)?.35+.3*Math.sin(t+i):0}
+  // intro
+  const io=1-lin(t,7.8,8.2);$("intro").style.opacity=io;
+  if(t<8.3){
+    $("bgSquare").style.opacity=Math.max(sq,.0);
+    const sx=lerpPath(t,[[0,1500,250],[1.6,1100,700],[3.2,700,380],[4.2,960,420],[8,960,420]]);
+    const rad=t<4.2?220:220+900*eio(lin(t,5.2,7.6));
+    $("spot").style.opacity=lin(t,.2,.8);
+    $("spot").style.background=`radial-gradient(circle ${rad}px at ${sx[0]}px ${sx[1]}px, rgba(255,235,180,.0) 0%, rgba(255,235,180,0) 60%, rgba(0,0,0,.94) 100%), url(img/bg_square.jpg) center/cover`;
+    $("spot").style.backgroundBlendMode="normal";
+    $("sil").style.opacity=lin(t,.3,1.2)*(1-lin(t,5,6));
+    $("epn").innerHTML="الحلقة ٢";$("epn").style.opacity=win(t,3.6,5.6,.5,.5);$("epn").style.transform=`scale(${.7+.3*eob(lin(t,3.6,4.3))})`;
+    const ls=eob(lin(t,5.3,6.4));$("logo").style.opacity=lin(t,5.3,5.9);$("logo").style.transform=`translate(-50%,-50%) scale(${.5+.5*ls}) rotate(${(1-ls)*-8}deg)`;
+  }
+  $("flash").style.opacity=Math.max(win(t,7.85,8.35,.08,.42)*.9,win(t,144.95,145.5,.05,.5));
+  // bug
+  $("bug").style.opacity=win(t,9,M.outro+5,.6,.6);
+  // characters
+  const L=lineAt(t);
+  STAGE.forEach((s,i)=>{const el=$("ch"+i);const w=s[0],side=s[1],a=s[2],b=s[3];
+    if(t<a-.1||t>b+.7){el.style.opacity=0;return}
+    const pin=eob(lin(t,a,a+.7)),pout=eo(lin(t,b,b+.6));
+    const W=s[4].h*.75;let x=(side=="L"?70:side=="R"?1920-70-W:1920*0.62-W/2)+(s[4].dx||0);
+    const off=(side=="L"?-1:1)*(W+150);x+= off*(1-pin)+off*pout;
+    const speaking=L&&L.who==w&&!L.vo&&t>=L.t0-.1&&t<=L.t1+.2;
+    const e=speaking?envAt(L,t):0;
+    const anyone=L&&!L.vo&&t>=L.t0-.1&&t<=L.t1+.3;
+    const br=speaking||!anyone?1:.62;
+    const breath=1+.008*Math.sin(t*2.2+i);
+    const sc=(speaking?1.03:1)*breath*(1+.025*e);
+    const dy=-14*e;
+    el.style.opacity=1;el.style.transform=`translate(${x}px,${dy}px) scale(${sc}) rotate(${speaking?Math.sin(t*3.1)*.6:0}deg)`;
+    el.style.left="0";el.firstChild.style.filter=`brightness(${br}) drop-shadow(0 0 ${speaking?28:14}px ${speaking?C[w].c+"aa":"rgba(0,0,0,.55)"})`;
+  });
+  // question mark on table (shop)
+  const qmV=win(t,M.shop+3,M.inv-.5,.5,.4);$("qm").style.opacity=qmV;
+  $("qm").style.transform=`translate(${860}px,${330+8*Math.sin(t*3)}px) scale(${1+.08*Math.sin(t*4)})`;
+  // investigation title + magnifier
+  const I=M.inv;const iv=win(t,I+.2,I+5.6,.4,.5);$("invT").style.opacity=iv;$("invT").style.transform=`scale(${.8+.2*eob(lin(t,I+.2,I+.9))})`;
+  let mv=0,mx=0,my=0;
+  if(t>I&&t<I+6){mv=win(t,I+.2,I+5.6,.3,.4);const p=eio(lin(t,I+.3,I+5.4));mx=1700-1500*p;my=420+80*Math.sin(p*Math.PI*2)}
+  if(t>M.recap&&t<145){mv=win(t,M.recap+1.2,144.8,.5,.4);const p=lin(t,M.recap+1.5,144);const row=Math.min(3,Math.floor(p*4));const rp=(p*4)%1;
+     mx=1420-560*eio(rp);my=300+row*64}
+  $("mag").style.opacity=mv;$("mag").style.transform=`translate(${mx}px,${my}px)`;
+  // suspect cards
+  [0,1,2].forEach(i=>{const a=M["card"+i];const v=win(t,a,a+3.8,.35,.4);const el=$("card"+i);el.style.opacity=v;
+    el.style.transform=`translateX(-50%) translateY(${-60*(1-eob(lin(t,a,a+.5)))}px) scale(${.9+.1*eob(lin(t,a,a+.5))})`});
+  [[3,M.solved,M.salim_in-.6],[4,M.moral,M.moral_end]].forEach(([i,a,b])=>{const el=$("card"+i);el.style.opacity=win(t,a,b,.35,.4);el.style.transform=`translateX(-50%) translateY(${-60*(1-eob(lin(t,a,a+.5)))}px) scale(${.9+.1*eob(lin(t,a,a+.5))})`});
+  {const c=$("clk");const v=win(t,M.clock,M.outro,.5,.4);c.style.opacity=v;const rem=Math.max(0,900-Math.floor(t-M.clock));c.querySelector("b").textContent=String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0");c.style.transform=`scale(${1+.04*eob(1-lin(t,M.clock,M.clock+.6))})`}
+  // notebook
+  let nv=0,nsc=.82,ntop=90;
+  for(let i=0;i<3;i++){const a=M["note"+i];nv=Math.max(nv,win(t,a,a+4.8,.4,.4))}
+  const rv=win(t,M.recap,145.05,.5,.05);nv=Math.max(nv,rv);
+  if(rv>0){nsc=.95;ntop=150}
+  $("nb").style.opacity=nv;$("nb").style.left=rv>0?"62%":"50%";$("nb").style.transform=`translateX(-50%) scale(${nsc}) rotate(${rv>0?-.6:-1.2}deg)`;$("nb").style.top=ntop+"px";
+  const lt=[M.note0+.3,M.note0+1.6,M.note1+.4,M.note2+.4];
+  lt.forEach((a,i)=>{const el=$("nl"+i);const p=lin(t,a,a+1.4);el.style.opacity=p>0?1:0;el.style.clipPath=`inset(0 0 0 ${100-100*p}%)`;
+     const hi=(i==1&&t>M.note0+1.6&&t<M.note1)||(i==2&&t>M.note1&&t<M.note2+6)||(i==3&&t>M.note2&&t<M.recap)||(i==0&&t>M.note0&&t<M.note0+1.6);
+     el.style.background=hi?"rgba(255,220,90,.45)":"transparent"});
+  // freeze
+  [0,1,2].forEach(i=>{const el=$("fs"+i);const a=145.3+i*.35;const v=lin(t,a,a+.4)*(1-lin(t,M.outro-.4,M.outro));el.style.opacity=v;
+     const pick=t>M.who?(Math.floor((t-M.who)*1.6)%3==i?1.06:.97):1;
+     el.style.transform=`translateY(${80*(1-eob(lin(t,a,a+.6)))}px) scale(${pick})`;
+     el.querySelector(".num").style.opacity=lin(t,M.who-.3,M.who+.2)});
+  const wv=win(t,M.who-.2,M.outro-.1,.3,.4);$("whoT").style.opacity=wv;$("whoT").style.transform=`scale(${(.6+.4*eob(lin(t,M.who-.2,M.who+.4)))*(1+.04*Math.sin(t*5))})`;
+  // end card
+  if(t>M.outro){const lg=$("logo");const ls=eob(lin(t,M.endcard,M.endcard+.8));
+    $("intro").style.opacity=1;$("spot").style.opacity=0;$("sil").style.opacity=0;$("epn").style.opacity=0;
+    lg.style.opacity=lin(t,M.endcard,M.endcard+.5);lg.style.top="40%";lg.style.width=lg.style.height="560px";
+    lg.style.transform=`translate(-50%,-50%) scale(${.5+.5*ls})`;}
+  $("end1").style.opacity=lin(t,M.endcard+.9,M.endcard+1.5);$("end1").style.transform=`translateY(${30*(1-eo(lin(t,M.endcard+.9,M.endcard+1.5)))}px)`;
+  $("end2").style.opacity=lin(t,M.endcard+1.6,M.endcard+2.2);
+  // subtitles
+  const sub=$("sub");
+  if(L){const v=Math.min(lin(t,L.t0-.15,L.t0+.1),1-lin(t,L.t1+.1,L.t1+.35));sub.style.opacity=v;
+    sub.querySelector(".nm").textContent=C[L.who].n+(L.vo?" (صوت)":"");sub.querySelector(".nm").style.background=C[L.who].c;
+    sub.querySelector(".tt").textContent=L.text;let sd="C";STAGE.forEach(s=>{if(s[0]==L.who&&t>=s[2]-.2&&t<=s[3]+.2)sd=s[1]});sub.style.left=L.vo?"50%":sd=="R"?"41%":sd=="L"?"59%":"50%";
+    if(t>145&&t<M.outro){sub.style.bottom="auto";sub.style.top="60px";sub.style.width="960px";sub.style.left="47%"}else{sub.style.top="auto";sub.style.bottom="46px";sub.style.width="1120px"}}
+  else sub.style.opacity=0;
+  window.scrollTo(0,0);document.documentElement.scrollLeft=0;document.body.scrollLeft=0;
+  $("black").style.opacity=Math.max(1-lin(t,0,.6),lin(t,178.6,179.9));
+}
+function lerpPath(t,P){for(let i=0;i<P.length-1;i++){if(t<=P[i+1][0]){const p=eio(lin(t,P[i][0],P[i+1][0]));return [P[i][1]+(P[i+1][1]-P[i][1])*p,P[i][2]+(P[i+1][2]-P[i][2])*p]}}return [P[P.length-1][1],P[P.length-1][2]]}
+</script></body></html>
