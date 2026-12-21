@@ -52,7 +52,7 @@ html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:C
 <div class="L" id="vig"></div>
 <div class="L" id="intro">
   <div class="L" id="spot"></div>
-  <img id="sil" src="img/c_abufatin.png">
+  <img id="sil" src="vis/abufatin/0.webp">
   <div class="big" id="epn" style="top:330px;font-size:120px"></div>
   <img id="logo" src="img/9.jpg">
 </div>
@@ -76,8 +76,8 @@ let TL=null;
 const C={abufatin:{n:"أبو فطين",c:"#4fd1c5",img:"img/c_abufatin.png"},fahlawi:{n:"فهلوي",c:"#f6ad55",img:"img/c_fahlawi.png"},
 salim:{n:"العم سليم",c:"#fc8181",img:"img/c_salim.png"},omar:{n:"عمر",c:"#f6e05e",img:"img/c_omar.png"},
 mahfouz:{n:"العم محفوظ",c:"#9ae6b4",img:"img/c_mahfouz.png"},samir:{n:"سمير",c:"#90cdf4",img:"img/c_samir.png"}};
-const AN={"abufatin": {"w": 798, "h": 1000, "n": 5}, "fahlawi": {"w": 775, "h": 1000, "n": 5}, "salim": {"w": 1186, "h": 1000, "n": 5}, "omar": {"w": 1600, "h": 1000, "n": 5}, "mahfouz": {"w": 1122, "h": 1000, "n": 5}, "samir": {"w": 995, "h": 1000, "n": 5}};
-for(const k in AN){C[k].img=`lips/${k}/0.webp`;C[k].ar=AN[k].w/AN[k].h}
+const AN={"abufatin": {"w": 864, "h": 1082, "n": 7}, "fahlawi": {"w": 775, "h": 1000, "n": 7}, "salim": {"w": 1186, "h": 1000, "n": 7}, "omar": {"w": 1600, "h": 1000, "n": 7}, "mahfouz": {"w": 1122, "h": 1000, "n": 7}, "samir": {"w": 995, "h": 1000, "n": 7}};
+for(const k in AN){C[k].img=`vis/${k}/0.webp`;C[k].ar=AN[k].w/AN[k].h}
 const $=id=>document.getElementById(id);
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const lin=(t,a,b)=>cl((t-a)/(b-a));
@@ -117,6 +117,7 @@ function init(tl){
   for(let i=0;i<40;i++){const d=document.createElement("div");d.className="dust";d.id="d"+i;$("dusts").appendChild(d)}
 }
 function lineAt(t){for(const e of TL.events) if(e.type==="line"&&t>=e.t0-.15&&t<=e.t1+.35) return e; return null}
+function visAt(e,t){if(!e||t<e.t0||t>e.t1)return 0;const a=TL.vis[e.id];return a[Math.min(a.length-1,Math.floor((t-e.t0)*25))]||0}
 function lipAt(e,t){if(!e||t<e.t0||t>e.t1)return 0;const a=TL.lip[e.id];return a[Math.min(a.length-1,Math.floor((t-e.t0)*25))]||0}
 function envAt(e,t){if(!e||t<e.t0||t>e.t1)return 0;const a=TL.env[e.id];return a[Math.min(a.length-1,Math.floor((t-e.t0)*25))]||0}
 window.__dec=[];
@@ -172,7 +173,7 @@ function render(t){window.__dec=[];
     const anyone=L&&!L.vo&&t>=L.t0-.1&&t<=L.t1+.3;
     const br=speaking||!anyone?1:.62;
     el.style.opacity=1;el.style.transform=`translate(${x}px,0px)`;
-    if(AN[w])setSrc(el.firstChild,`lips/${w}/${speaking?lipAt(L,t):0}.webp`);
+    if(AN[w])setSrc(el.firstChild,`vis/${w}/${speaking?visAt(L,t):0}.webp`);
     el.style.left="0";el.firstChild.style.filter=`brightness(${br}) drop-shadow(0 0 ${speaking?28:14}px ${speaking?C[w].c+"aa":"rgba(0,0,0,.55)"})`;
   });
   // question mark on table (shop)
