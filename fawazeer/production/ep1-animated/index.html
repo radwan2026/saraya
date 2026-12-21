@@ -76,8 +76,8 @@ let TL=null;
 const C={abufatin:{n:"أبو فطين",c:"#4fd1c5",img:"img/c_abufatin.png"},fahlawi:{n:"فهلوي",c:"#f6ad55",img:"img/c_fahlawi.png"},
 salim:{n:"العم سليم",c:"#fc8181",img:"img/c_salim.png"},omar:{n:"عمر",c:"#f6e05e",img:"img/c_omar.png"},
 mahfouz:{n:"العم محفوظ",c:"#9ae6b4",img:"img/c_mahfouz.png"},samir:{n:"سمير",c:"#90cdf4",img:"img/c_samir.png"}};
-const AN={"fahlawi": {"n": 241, "w": 775, "h": 1000, "fps": 24}, "samir": {"n": 241, "w": 995, "h": 1000, "fps": 24}, "mahfouz": {"n": 241, "w": 1122, "h": 1000, "fps": 24}, "salim": {"n": 241, "w": 1186, "h": 1000, "fps": 24}, "omar": {"n": 241, "w": 1600, "h": 1000, "fps": 24}};
-for(const k in AN){C[k].img=`anim/${k}/000.webp`;C[k].ar=AN[k].w/AN[k].h}
+const AN={"abufatin": {"w": 798, "h": 1000, "n": 5}, "fahlawi": {"w": 775, "h": 1000, "n": 5}, "salim": {"w": 1186, "h": 1000, "n": 5}, "omar": {"w": 1600, "h": 1000, "n": 5}, "mahfouz": {"w": 1122, "h": 1000, "n": 5}, "samir": {"w": 995, "h": 1000, "n": 5}};
+for(const k in AN){C[k].img=`lips/${k}/0.webp`;C[k].ar=AN[k].w/AN[k].h}
 const $=id=>document.getElementById(id);
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const lin=(t,a,b)=>cl((t-a)/(b-a));
@@ -117,9 +117,8 @@ function init(tl){
   for(let i=0;i<40;i++){const d=document.createElement("div");d.className="dust";d.id="d"+i;$("dusts").appendChild(d)}
 }
 function lineAt(t){for(const e of TL.events) if(e.type==="line"&&t>=e.t0-.15&&t<=e.t1+.35) return e; return null}
+function lipAt(e,t){if(!e||t<e.t0||t>e.t1)return 0;const a=TL.lip[e.id];return a[Math.min(a.length-1,Math.floor((t-e.t0)*25))]||0}
 function envAt(e,t){if(!e||t<e.t0||t>e.t1)return 0;const a=TL.env[e.id];return a[Math.min(a.length-1,Math.floor((t-e.t0)*25))]||0}
-function playT(w,t){let p=0;for(const e of TL.events){if(e.type!=="line"||e.vo||e.who!==w)continue;if(t>e.t0)p+=Math.min(t,e.t1)-e.t0}return p}
-function frameOf(w,t){const a=AN[w];const f=Math.floor(playT(w,t)*a.fps);const P=2*(a.n-1);const k=f%P;return k<a.n?k:P-k}
 window.__dec=[];
 function setSrc(img,src){if(img.getAttribute("src")!==src){img.setAttribute("src",src);window.__dec.push(img.decode().catch(()=>{}))}}
 function render(t){window.__dec=[];
@@ -172,11 +171,8 @@ function render(t){window.__dec=[];
     const e=speaking?envAt(L,t):0;
     const anyone=L&&!L.vo&&t>=L.t0-.1&&t<=L.t1+.3;
     const br=speaking||!anyone?1:.62;
-    const breath=1+.008*Math.sin(t*2.2+i);
-    const sc=(speaking?1.03:1)*breath*(1+.025*e);
-    const dy=-14*e;
-    el.style.opacity=1;el.style.transform=`translate(${x}px,${dy}px) scale(${sc}) rotate(${speaking?Math.sin(t*3.1)*.6:0}deg)`;
-    if(AN[w])setSrc(el.firstChild,`anim/${w}/${String(frameOf(w,t)).padStart(3,'0')}.webp`);
+    el.style.opacity=1;el.style.transform=`translate(${x}px,0px)`;
+    if(AN[w])setSrc(el.firstChild,`lips/${w}/${speaking?lipAt(L,t):0}.webp`);
     el.style.left="0";el.firstChild.style.filter=`brightness(${br}) drop-shadow(0 0 ${speaking?28:14}px ${speaking?C[w].c+"aa":"rgba(0,0,0,.55)"})`;
   });
   // question mark on table (shop)

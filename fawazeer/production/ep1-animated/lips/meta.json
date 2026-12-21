@@ -1,0 +1,170 @@
+{
+ "abufatin": {
+  "ref": 163,
+  "levels": 5,
+  "w": 798,
+  "h": 1000,
+  "picks": [
+   {
+    "frame": 141,
+    "open": 0.063,
+    "resid": 0.0059
+   },
+   {
+    "frame": 152,
+    "open": 0.132,
+    "resid": 0.0048
+   },
+   {
+    "frame": 161,
+    "open": 0.2,
+    "resid": 0.003
+   },
+   {
+    "frame": 200,
+    "open": 0.28,
+    "resid": 0.0048
+   }
+  ]
+ },
+ "fahlawi": {
+  "ref": 229,
+  "levels": 5,
+  "w": 775,
+  "h": 1000,
+  "picks": [
+   {
+    "frame": 222,
+    "open": 0.077,
+    "resid": 0.0027
+   },
+   {
+    "frame": 152,
+    "open": 0.153,
+    "resid": 0.0026
+   },
+   {
+    "frame": 218,
+    "open": 0.237,
+    "resid": 0.0027
+   },
+   {
+    "frame": 145,
+    "open": 0.324,
+    "resid": 0.0017
+   }
+  ]
+ },
+ "salim": {
+  "ref": 70,
+  "levels": 5,
+  "w": 1186,
+  "h": 1000,
+  "picks": [
+   {
+    "frame": 66,
+    "open": 0.049,
+    "resid": 0.0062
+   },
+   {
+    "frame": 69,
+    "open": 0.146,
+    "resid": 0.0034
+   },
+   {
+    "frame": 62,
+    "open": 0.233,
+    "resid": 0.0035
+   },
+   {
+    "frame": 93,
+    "open": 0.317,
+    "resid": 0.005
+   }
+  ]
+ },
+ "omar": {
+  "ref": 182,
+  "levels": 5,
+  "w": 1600,
+  "h": 1000,
+  "picks": [
+   {
+    "frame": 138,
+    "open": 0.086,
+    "resid": 0.0058
+   },
+   {
+    "frame": 150,
+    "open": 0.198,
+    "resid": 0.0047
+   },
+   {
+    "frame": 174,
+    "open": 0.31,
+    "resid": 0.0017
+   },
+   {
+    "frame": 175,
+    "open": 0.418,
+    "resid": 0.0037
+   }
+  ]
+ },
+ "mahfouz": {
+  "ref": 87,
+  "levels": 5,
+  "w": 1122,
+  "h": 1000,
+  "picks": [
+   {
+    "frame": 177,
+    "open": 0.077,
+    "resid": 0.0035
+   },
+   {
+    "frame": 65,
+    "open": 0.165,
+    "resid": 0.0024
+   },
+   {
+    "frame": 133,
+    "open": 0.275,
+    "resid": 0.0034
+   },
+   {
+    "frame": 125,
+    "open": 0.364,
+    "resid": 0.0043
+   }
+  ]
+ },
+ "samir": {
+  "ref": 91,
+  "levels": 5,
+  "w": 995,
+  "h": 1000,
+  "picks": [
+   {
+    "frame": 158,
+    "open": 0.076,
+    "resid": 0.0051
+   },
+   {
+    "frame": 12,
+    "open": 0.152,
+    "resid": 0.0054
+   },
+   {
+    "frame": 30,
+    "open": 0.249,
+    "resid": 0.0056
+   },
+   {
+    "frame": 125,
+    "open": 0.337,
+    "resid": 0.0051
+   }
+  ]
+ }
+}

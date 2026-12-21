@@ -1,7 +1,7 @@
 import numpy as np, sys
 from PIL import Image, ImageFilter
 from scipy import ndimage
-def key(rgb, bg=None, protect_y=None):
+def key(rgb, bg=None, protect_y=None, thr=26, teal=False):
     im=rgb.astype(np.float32)
     h,w,_=im.shape
     if bg is None:
@@ -14,7 +14,7 @@ def key(rgb, bg=None, protect_y=None):
     Y=ycc(im); B=ycc(bg[None,None,:])[0,0]
     dc=np.sqrt(((Y[...,1:]-B[1:])**2).sum(-1)); dy=np.abs(Y[...,0]-B[0])
     d=dc+0.25*dy
-    cand=d<26
+    cand=d<thr
     lab,n=ndimage.label(cand)
     edge=set(np.unique(np.concatenate([lab[0],lab[:,0],lab[:,-1]])))-{0}
     sizes=ndimage.sum(cand,lab,range(1,n+1))
@@ -27,6 +27,7 @@ def key(rgb, bg=None, protect_y=None):
         bgm|=np.isin(lab,keep)
     gr=im[...,1]-np.maximum(im[...,0],im[...,2])
     greenish=gr>22
+    if teal: greenish=(np.minimum(im[...,1],im[...,2])-im[...,0]>24)&(np.abs(im[...,1]-im[...,2])<22)
     gl,gn=ndimage.label(greenish)
     if gn:
         ids=np.arange(1,gn+1)
@@ -41,7 +42,7 @@ def key(rgb, bg=None, protect_y=None):
             else: rm.append(i)
         bgm|=np.isin(gl,rm)
     # soft alpha at boundary from distance
-    soft=np.clip((d-14)/(30-14),0,1)
+    soft=np.clip((d-thr*14/26)/(thr*30/26-thr*14/26),0,1)
     near=ndimage.binary_dilation(bgm,iterations=3)&~ndimage.binary_erosion(bgm,iterations=3)
     a=np.where(bgm,0.0,1.0); a=np.where(near,np.minimum(np.where(bgm,soft,1.0),1.0),a)
     a=np.asarray(Image.fromarray((a*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32)/255
@@ -50,6 +51,9 @@ def key(rgb, bg=None, protect_y=None):
     out=im.copy(); edgez=ndimage.binary_dilation(bgm,iterations=5)
     g=out[...,1]; lim=np.maximum(out[...,0],out[...,2])
     out[...,1]=np.where(edgez&(g>lim),lim+(g-lim)*0.05,g)
+    if teal:
+        r_=out[...,0]; gb=np.minimum(out[...,1],out[...,2]); m=edgez&(gb>r_+10)
+        out[...,1]=np.where(m,out[...,1]-(gb-r_-10)*.7,out[...,1]); out[...,2]=np.where(m,out[...,2]-(gb-r_-10)*.7,out[...,2])
     return np.dstack([np.clip(out,0,255),a*255]).astype(np.uint8), bg
 if __name__=="__main__":
     for i in range(1,5):

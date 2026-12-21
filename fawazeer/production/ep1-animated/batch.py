@@ -2,14 +2,17 @@ import numpy as np, subprocess, json, os, sys
 from PIL import Image
 from multiprocessing import Pool
 from key import key
-V={"fahlawi":("v1.mp4",None),"samir":("v2.mp4",650),"mahfouz":("v3.mp4",None),"salim":("v4.mp4",None),"omar":("v5.mp4",None)}
+V={"fahlawi":("v1.mp4",None),"samir":("v2.mp4",650),"mahfouz":("v3.mp4",None),"salim":("v4.mp4",None),"omar":("v5.mp4",None),"abufatin":("v6.mp4",None)}
+OPT={"abufatin":dict(thr=13,teal=True)}
 W,H=1920,1080
 def frames(path):
+    global W,H
+    W,H=map(int,subprocess.run(["ffprobe","-v","error","-select_streams","v","-show_entries","stream=width,height","-of","csv=p=0",path],capture_output=True,text=True).stdout.split(","))
     p=subprocess.run(["ffmpeg","-v","error","-i",path,"-f","rawvideo","-pix_fmt","rgb24","-"],capture_output=True).stdout
     return np.frombuffer(p,np.uint8).reshape(-1,H,W,3)
 def job(args):
     name,i,fr,bg,py=args
-    r,_=key(fr,bg=bg,protect_y=py)
+    r,_=key(fr,bg=bg,protect_y=py,**OPT.get(name,{}))
     np.save(f"tmp/{name}_{i:03d}.npy",r); return i
 if __name__=="__main__":
     os.makedirs("tmp",exist_ok=True); meta={}
