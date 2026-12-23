@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from './config.js';
 import { createHandler } from './src/app.js';
-import { decodeText, readProducts } from './src/csv.js';
+import { readPriceFile } from './src/import.js';
 import { Store } from './src/store.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -22,7 +22,10 @@ const publicUrl = process.env.PUBLIC_URL || config.publicUrl || `${scheme}://${l
 
 // وضع التجربة لا يكتب على القرص ولا يمس بيانات السوق
 const store = new Store({ ...config, dir: demo ? null : process.env.DATA_DIR || join(root, 'data') });
-if (demo) store.replaceCatalog(readProducts(decodeText(readFileSync(join(root, 'sample-products.csv'))), config.currencyDecimals).products);
+if (demo) {
+  const sample = await readPriceFile(readFileSync(join(root, 'sample-products.csv')), { decimals: config.currencyDecimals });
+  store.replaceCatalog(sample.products);
+}
 
 async function certificate() {
   const dir = join(root, '.cert');

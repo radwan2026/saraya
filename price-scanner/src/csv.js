@@ -1,7 +1,8 @@
 import { checkDigitOk, cleanCode, codeKey, latinDigits, parsePrice } from './codes.js';
 
 const HEADERS = {
-  barcode: ['barcode', 'code', 'ean', 'الباركود', 'باركود', 'رقم الصنف'],
+  barcode: ['barcode', 'code', 'ean', 'الباركود', 'باركود', 'رقم الباركود', 'رقم الصنف'],
+  barcodeImage: ['صورة الباركود', 'صورة باركود'],
   name: ['name', 'product', 'description', 'الاسم', 'اسم الصنف', 'الصنف', 'اسم المنتج', 'المنتج'],
   price: ['price', 'السعر', 'سعر البيع', 'سعر'],
   offerPrice: ['offer_price', 'سعر العرض'],
@@ -10,6 +11,7 @@ const HEADERS = {
   category: ['category', 'القسم', 'التصنيف'],
   image: ['image', 'الصورة'],
 };
+const CURRENCIES = ['دينار', 'دينار ليبي', 'د.ل', 'د.ل.', 'lyd'];
 const KG = ['kg', 'كجم', 'كغ', 'كغم', 'كيلو', 'كيلوغرام', 'كيلوجرام'];
 
 /** يفك ترميز الملف: UTF-8 أو UTF-16 أو Windows-1256 (الشائع في برامج المحاسبة العربية) */
@@ -60,6 +62,7 @@ export function parseCsv(text) {
 
 function parseDate(raw) {
   const s = latinDigits(raw).trim();
+  if (/^\d{5}(\.\d+)?$/.test(s)) return new Date((Math.floor(Number(s)) - 25569) * 864e5).toISOString().slice(0, 10); // تاريخ Excel
   const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(s);
   if (!iso) throw new Error(`التاريخ «${raw}» غير صالح، استخدم الصيغة 2026-12-31`);
   const [y, m, d] = iso.slice(1).map(Number);
@@ -68,22 +71,35 @@ function parseDate(raw) {
   return date.toISOString().slice(0, 10);
 }
 
-/** يعيد { products, errors, warnings } */
-export function readProducts(text, decimals) {
-  const [header, ...rows] = parseCsv(text);
+/** يحذف اسم العملة بعد الرقم: «23 دينار» ← «23» */
+function stripCurrency(raw, currency) {
+  const m = /^([\d٠-٩.,٫٬\s]*[\d٠-٩])\s*(\D+)$/.exec(raw.trim());
+  return m && [...CURRENCIES, currency?.toLowerCase()].includes(m[2].trim().toLowerCase()) ? m[1] : raw;
+}
+
+/**
+ * يحوّل الصفوف إلى { products, errors, warnings }.
+ * readPicture: يقرأ الباركود من صورة، لملفات Excel التي تضع صورته بدل رقمه
+ */
+export async function readRows([header, ...rows], { decimals, currency, readPicture }) {
   if (!header) throw new Error('الملف فارغ');
-  const names = header.cells.map((c) => c.trim().toLowerCase());
+  const names = header.cells.map((c) => c.trim().replace(/\s+/g, ' ').toLowerCase());
   const col = {};
   for (const [field, aliases] of Object.entries(HEADERS)) col[field] = names.findIndex((n) => aliases.includes(n));
-  const missing = ['barcode', 'name', 'price'].filter((f) => col[f] < 0).map((f) => HEADERS[f].find((h) => /[ء-ي]/.test(h)));
+  const missing = ['barcode', 'name', 'price'].filter((f) => col[f] < 0 && !(f === 'barcode' && col.barcodeImage >= 0)).map((f) => HEADERS[f].find((h) => /[ء-ي]/.test(h)));
   if (missing.length) throw new Error(`أعمدة ناقصة في الملف: ${missing.join('، ')}`);
 
   const products = new Map();
   const errors = [], warnings = [];
-  for (const { line, cells } of rows) {
+  for (const { line, cells, pictures } of rows) {
     const get = (f) => (col[f] < 0 ? '' : (cells[col[f]] ?? '').trim());
     try {
-      const raw = get('barcode');
+      let raw = get('barcode');
+      if (!raw) {
+        const picture = pictures?.get(col.barcode) ?? pictures?.get(col.barcodeImage);
+        if (picture) raw = await readPicture(picture);
+        if (!raw) throw new Error(picture ? 'تعذّرت قراءة الباركود من الصورة، اكتب رقمه' : 'الباركود ناقص');
+      }
       if (/^\d+([.,]\d+)?E\+?\d+$/i.test(latinDigits(raw))) {
         throw new Error(`حوّل Excel الباركود إلى «${raw}»، اجعل العمود نصًا ثم أعد التصدير`);
       }
@@ -91,13 +107,13 @@ export function readProducts(text, decimals) {
       if (!code) throw new Error(`الباركود «${raw}» غير صالح`);
       const name = get('name');
       if (!name) throw new Error('اسم المنتج ناقص');
-      const price = parsePrice(get('price'), decimals);
+      const price = parsePrice(stripCurrency(get('price'), currency), decimals);
       if (!price) throw new Error('السعر صفر');
       const product = { code, name, price, unit: KG.includes(get('unit').toLowerCase()) ? 'kg' : 'piece' };
       if (get('category')) product.category = get('category');
       if (get('image')) product.image = get('image');
       if (get('offerPrice')) {
-        const offer = parsePrice(get('offerPrice'), decimals);
+        const offer = parsePrice(stripCurrency(get('offerPrice'), currency), decimals);
         if (offer > 0 && offer < price) {
           product.offerPrice = offer;
           if (get('offerUntil')) product.offerUntil = parseDate(get('offerUntil'));

@@ -12,9 +12,9 @@
 <main class="wide">
   <section class="panel no-print">
     <h2>تحديث الأسعار</h2>
-    <p>ارفع ملف CSV من منظومة السوق. الأعمدة المطلوبة: الباركود، اسم المنتج، السعر. يحل الملف محل كل الأسعار الحالية.</p>
+    <p>ارفع ملف Excel ‏(xlsx) أو CSV من منظومة السوق. الأعمدة المطلوبة: الباركود (أو صورة الباركود)، اسم المنتج، السعر. يحل الملف محل كل الأسعار الحالية.</p>
     <form id="import" class="row" style="flex-wrap:wrap;margin-top:12px;align-items:center">
-      <input type="file" id="file" accept=".csv,.txt,text/csv" aria-label="ملف الأسعار" required>
+      <input type="file" id="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="ملف الأسعار" required>
       <button class="btn primary">استورد الأسعار</button>
     </form>
     <div id="import-result" role="status"></div>

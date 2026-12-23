@@ -4,7 +4,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer';
 import { checkDigitOk, cleanCode, parsePrice } from './codes.js';
-import { decodeText, readProducts } from './csv.js';
+import { readPriceFile } from './import.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const MODULES = join(ROOT, 'node_modules');
@@ -160,7 +160,7 @@ export function createHandler({ store, config, adminPassword, demo = false, publ
         let result;
         const body = await readBody(req, 30 * 1024 * 1024);
         try {
-          result = readProducts(decodeText(body), config.currencyDecimals);
+          result = await readPriceFile(body, { decimals: config.currencyDecimals, currency: config.currency });
         } catch (e) {
           throw new HttpError(400, e.message);
         }

@@ -6,13 +6,16 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { createHandler } from '../src/app.js';
 import { checkDigitOk, codeKey, parsePrice } from '../src/codes.js';
-import { decodeText, readProducts } from '../src/csv.js';
+import { readPriceFile } from '../src/import.js';
+import { strToU8, zipSync } from 'fflate';
+import { writeBarcode } from 'zxing-wasm/writer';
 import { Store } from '../src/store.js';
 
 const scaleBarcodes = [{ prefix: '20', type: 'weight' }, { prefix: '21', type: 'price', decimals: 2 }];
 const HEAD = 'الباركود,اسم المنتج,السعر,سعر العرض,نهاية العرض,الوحدة\n';
 const CSV = `${HEAD}9990000000012,حليب,6.50,5.75,2026-12-31,قطعة\n9990000000029,أرز,42,,,قطعة\n00101,تفاح,9.00,,,كجم\n`;
-const products = readProducts(CSV, 2).products;
+const read = (data) => readPriceFile(Buffer.from(data), { decimals: 2 });
+const { products } = await read(CSV);
 const newStore = (o = {}) => {
   const s = new Store({ scaleBarcodes, ...o });
   s.replaceCatalog(products);
@@ -36,19 +39,62 @@ test('الباركود: خانة التحقق والأصفار البادئة', 
   assert.equal(codeKey('0036000291452'), codeKey('036000291452'));
 });
 
-test('CSV: الصفوف الخاطئة تُرفض دون إسقاط الباقي', () => {
-  const r = readProducts(`${HEAD}6.28E+12,أ,1,,,\n123,"جبن ""بلدي"", 500 غ",4,9,,\n123,جبن,5,,,\n124,خبز,0,,,\n125,شاي,3,2,2026-02-30,\n`, 2);
+test('CSV: الصفوف الخاطئة تُرفض دون إسقاط الباقي', async () => {
+  const r = await read(`${HEAD}6.28E+12,أ,1,,,\n123,"جبن ""بلدي"", 500 غ",4,9,,\n123,جبن,5,,,\n124,خبز,0,,,\n125,شاي,3,2,2026-02-30,\n`);
   assert.deepEqual(r.errors.map((e) => e.line), [2, 5, 6]);
   assert.equal(r.products.length, 1);
   assert.equal(r.products[0].price, 500);
   assert.equal(r.warnings.length, 2);
-  assert.throws(() => readProducts('a,b\n1,2', 2), /أعمدة ناقصة/);
+  await assert.rejects(read('a,b\n1,2'), /أعمدة ناقصة/);
 });
 
-test('CSV: ترميز Windows-1256 وفاصل ;', () => {
+test('CSV: ترميز Windows-1256 وفاصل ;', async () => {
   const head = Buffer.from([0xc7, 0xe1, 0xc8, 0xc7, 0xd1, 0xdf, 0xe6, 0xcf]); // الباركود
-  const text = decodeText(Buffer.concat([head, Buffer.from(';name;price\r\n77;x;12,5\r\n')]));
-  assert.equal(readProducts(text, 2).products[0].price, 1250);
+  const file = Buffer.concat([head, Buffer.from(';name;price\r\n77;x;12,5\r\n')]);
+  assert.equal((await read(file)).products[0].price, 1250);
+});
+
+const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const relsXml = (list) => `<Relationships>${list.map(([id, type, target]) => `<Relationship Id="${id}" Type="${REL}/${type}" Target="${target}"/>`).join('')}</Relationships>`;
+async function xlsx(rows, extra = {}) {
+  const files = {
+    'xl/workbook.xml': '<workbook><sheets><sheet name="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': relsXml([['rId1', 'worksheet', 'worksheets/sheet1.xml']]),
+    'xl/worksheets/sheet1.xml': `<x:worksheet><x:sheetData>${rows}</x:sheetData></x:worksheet>`,
+    ...extra,
+  };
+  return zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, typeof v === 'string' ? strToU8(v) : v])));
+}
+const cell = (ref, v) => (typeof v === 'number'
+  ? `<x:c r="${ref}"><x:v>${v}</x:v></x:c>` : `<x:c r="${ref}" t="inlineStr"><x:is><x:t>${v}</x:t></x:is></x:c>`);
+
+test('Excel: أرقام وعملة وتاريخ وخلايا فارغة', async () => {
+  const head = ['الباركود', 'اسم المنتج ', 'السعر', 'سعر العرض', 'نهاية العرض'].map((h, i) => cell(`${'ABCDE'[i]}1`, h)).join('');
+  const r = await read(await xlsx(`<x:row r="1">${head}</x:row>
+    <x:row r="2">${cell('A2', 6240000669027)}${cell('B2', 'شاي &amp; سكر')}${cell('C2', '23 دينار')}<x:c r="D2" s="1"/></x:row>
+    <x:row r="4">${cell('A4', 77)}${cell('B4', 'خبز')}<x:c r="C4"><x:v>5.7499999999999996</x:v></x:c>${cell('D4', 5)}${cell('E4', 46387)}</x:row>
+    <x:row r="5">${cell('A5', 78)}${cell('B5', 'جبن')}${cell('C5', '23 دولار')}</x:row>`));
+  assert.deepEqual(r.products.map((p) => [p.code, p.name, p.price, p.offerUntil]), [['6240000669027', 'شاي & سكر', 2300, undefined], ['77', 'خبز', 575, '2026-12-31']]);
+  assert.deepEqual(r.errors.map((e) => e.line), [5]);
+});
+
+test('Excel: قراءة الباركود من صورة', async () => {
+  const png = new Uint8Array(await (await writeBarcode('6240000669027', { format: 'EAN13', scale: 4 })).image.arrayBuffer());
+  const anchor = (row) => `<xdr:oneCellAnchor><xdr:from><xdr:col>2</xdr:col><xdr:row>${row}</xdr:row></xdr:from><xdr:pic><a:blip r:embed="rId1"/></xdr:pic></xdr:oneCellAnchor>`;
+  const r = await read(await xlsx(`<x:row r="1">${cell('A1', 'اسم المنتج')}${cell('B1', 'السعر')}${cell('C1', 'صورة الباركود')}</x:row>
+    <x:row r="2">${cell('A2', 'ماء')}${cell('B2', 1)}</x:row><x:row r="3">${cell('A3', 'كريمة')}${cell('B3', 2)}</x:row>`, {
+    'xl/worksheets/_rels/sheet1.xml.rels': relsXml([['rId1', 'drawing', '../drawings/drawing1.xml']]),
+    'xl/drawings/drawing1.xml': `<xdr:wsDr>${anchor(1)}</xdr:wsDr>`,
+    'xl/drawings/_rels/drawing1.xml.rels': relsXml([['rId1', 'image', '../media/image1.png']]),
+    'xl/media/image1.png': png,
+  }));
+  assert.deepEqual(r.products.map((p) => [p.code, p.name]), [['6240000669027', 'ماء']]);
+  assert.match(r.errors[0].message, /الباركود ناقص/);
+});
+
+test('Excel: الملف التالف أو القديم يُرفض برسالة واضحة', async () => {
+  await assert.rejects(read('PK\x03\x04junk'), /تالف/);
+  await assert.rejects(read([0xd0, 0xcf, 0x11, 0xe0, 1]), /xls/);
 });
 
 test('العرض ينتهي بعد آخر يوم فيه', () => {
