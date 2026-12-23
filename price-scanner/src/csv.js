@@ -1,17 +1,21 @@
 import { checkDigitOk, cleanCode, codeKey, latinDigits, parsePrice } from './codes.js';
 
 const HEADERS = {
-  barcode: ['barcode', 'code', 'ean', 'الباركود', 'باركود', 'رقم الباركود', 'رقم الصنف'],
+  barcode: ['barcode', 'bar code', 'code', 'ean', 'ean13', 'upc', 'gtin', 'الباركود', 'باركود', 'رقم الباركود', 'كود الصنف', 'رقم الصنف'],
   barcodeImage: ['صورة الباركود', 'صورة باركود'],
-  name: ['name', 'product', 'description', 'الاسم', 'اسم الصنف', 'الصنف', 'اسم المنتج', 'المنتج'],
-  price: ['price', 'السعر', 'سعر البيع', 'سعر'],
-  offerPrice: ['offer_price', 'سعر العرض'],
+  name: ['name', 'product', 'product name', 'item', 'item name', 'description', 'الاسم', 'اسم', 'اسم الصنف', 'الصنف', 'اسم المنتج', 'المنتج', 'اسم المادة', 'البيان'],
+  price: ['price', 'selling price', 'sale price', 'retail price', 'unit price', 'السعر', 'سعر البيع', 'سعر', 'سعر المنتج', 'سعر القطعة', 'سعر التجزئة', 'سعر المستهلك'],
+  offerPrice: ['offer_price', 'offer price', 'سعر العرض', 'السعر بعد الخصم'],
   offerUntil: ['offer_until', 'نهاية العرض'],
   unit: ['unit', 'الوحدة'],
-  category: ['category', 'القسم', 'التصنيف'],
-  image: ['image', 'الصورة'],
+  category: ['category', 'القسم', 'التصنيف', 'المجموعة'],
+  image: ['image', 'الصورة', 'صورة المنتج'],
   featured: ['featured', 'مميز', 'إعلان'],
 };
+export const FIELDS = Object.keys(HEADERS);
+const REQUIRED = { barcode: 'الباركود', name: 'اسم المنتج', price: 'السعر' };
+// أعمدة رقمية ليست سعر البيع، فلا نقترحها سعرًا
+const NOT_PRICE = /شراء|تكلفة|جملة|كمية|رصيد|مخزون|عدد|رقم|ضريبة|cost|wholesale|qty|quantity|stock|id|no\b|#|tax|^[مت]\.?$/i;
 const CURRENCIES = ['دينار', 'دينار ليبي', 'د.ل', 'د.ل.', 'lyd'];
 const YES = ['نعم', 'yes', '1', 'true'];
 const KG = ['kg', 'كجم', 'كغ', 'كغم', 'كيلو', 'كيلوغرام', 'كيلوجرام'];
@@ -73,64 +77,143 @@ function parseDate(raw) {
   return date.toISOString().slice(0, 10);
 }
 
-/** يحذف اسم العملة بعد الرقم: «23 دينار» ← «23» */
+/** يحذف اسم العملة قبل الرقم أو بعده: «23 دينار» ← «23» */
 function stripCurrency(raw, currency) {
-  const m = /^([\d٠-٩.,٫٬\s]*[\d٠-٩])\s*(\D+)$/.exec(raw.trim());
-  return m && [...CURRENCIES, currency?.toLowerCase()].includes(m[2].trim().toLowerCase()) ? m[1] : raw;
+  const m = /^(\D*?)\s*([\d٠-٩](?:[\d٠-٩.,٫٬\s]*[\d٠-٩])?)\s*(\D*)$/.exec(raw.trim());
+  const word = m && (m[1] + m[3]).trim().toLowerCase();
+  return word && [...CURRENCIES, currency?.toLowerCase()].includes(word) ? m[2] : raw;
+}
+
+const normalize = (h) => (h ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+function isPrice(raw, currency) {
+  try {
+    return parsePrice(stripCurrency(raw, currency), 3) > 0;
+  } catch {
+    return false;
+  }
 }
 
 /**
- * يحوّل الصفوف إلى { products, errors, warnings }.
+ * يتعرف على صف العناوين والأعمدة. ما لا يُعرف من عنوانه يُقترح من محتواه ويُذكر في guessed،
+ * فلا يُعتمد إلا بعد موافقة المستخدم. header = -1 يعني أن الملف بلا عناوين
+ */
+export function detectColumns(rows, { currency, header } = {}) {
+  const match = (cells) => {
+    const names = cells.map(normalize);
+    const found = {};
+    for (const [field, aliases] of Object.entries(HEADERS)) {
+      const i = names.findIndex((n) => aliases.includes(n));
+      if (i >= 0) found[field] = i;
+    }
+    return found;
+  };
+  if (header === undefined) {
+    let best = 1;
+    rows.slice(0, 20).forEach((r, i) => {
+      const score = Object.keys(match(r.cells)).length;
+      if (score > best) [best, header] = [score, i];
+    });
+    // بلا عناوين معروفة: أول صف فيه نصوص ولا يحتوي على باركود أو سعر
+    header ??= rows.slice(0, 20).findIndex((r) =>
+      r.cells.filter((c) => c.trim()).length > 1 && !r.pictures?.size && !r.cells.some((c) => isPrice(c, currency)));
+  }
+  const columns = header >= 0 ? match(rows[header].cells) : {};
+  const guessed = [];
+  const sample = rows.slice(header + 1, header + 201);
+  const width = Math.max(0, ...sample.map((r) => Math.max(r.cells.length, ...[...(r.pictures?.keys() ?? [])].map((c) => c + 1))));
+  const stats = Array.from({ length: width }, (_, i) => {
+    const values = sample.map((r) => (r.cells[i] ?? '').trim()).filter(Boolean);
+    const share = (test) => (values.length ? values.filter(test).length / values.length : 0);
+    return {
+      i,
+      title: header >= 0 ? normalize(rows[header].cells[i]) : '',
+      pictures: sample.filter((r) => r.pictures?.has(i)).length,
+      codes: share((v) => checkDigitOk(cleanCode(v) ?? '')),
+      // عمود الترقيم 1، 2، 3 ليس سعرًا
+      serial: values.length > 1 && values.every((v, n) => !n || Number(v) === Number(values[n - 1]) + 1),
+      prices: share((v) => isPrice(v, currency)),
+      words: share((v) => /\p{L}{2}/u.test(v) && !isPrice(v, currency)) * new Set(values).size,
+    };
+  });
+  const guess = (field, score) => {
+    if (columns[field] !== undefined) return;
+    const used = Object.values(columns);
+    const [top] = stats.filter((c) => !used.includes(c.i)).map((c) => ({ i: c.i, score: score(c) })).sort((a, b) => b.score - a.score);
+    if (top?.score > 0) {
+      columns[field] = top.i;
+      guessed.push(field);
+    }
+  };
+  if (columns.barcodeImage === undefined) guess('barcode', (c) => (c.codes > 0.5 ? c.codes : c.pictures > sample.length / 2 ? 0.4 : 0));
+  guess('price', (c) => (c.prices > 0.7 && c.codes < 0.5 && !c.serial && !NOT_PRICE.test(c.title) ? c.prices + (/سعر|price/.test(c.title) ? 1 : 0) : 0));
+  guess('name', (c) => c.words);
+  return { header, columns, guessed, width };
+}
+
+/** يبني منتجًا من نصوص حقوله، ويرمي خطأً برسالة للمستخدم */
+export function buildProduct(get, { decimals, currency, warn = () => {} }) {
+  const raw = get('barcode');
+  if (/^\d+([.,]\d+)?E\+?\d+$/i.test(latinDigits(raw))) {
+    throw new Error(`حوّل Excel الباركود إلى «${raw}»، اجعل العمود نصًا ثم أعد التصدير`);
+  }
+  if (!raw) throw new Error('الباركود ناقص');
+  const code = cleanCode(raw);
+  if (!code) throw new Error(`الباركود «${raw}» غير صالح`);
+  const name = get('name');
+  if (!name) throw new Error('اسم المنتج ناقص');
+  if (!get('price')) throw new Error('السعر ناقص');
+  const price = parsePrice(stripCurrency(get('price'), currency), decimals);
+  if (!price) throw new Error('السعر صفر');
+  const product = { code, name, price, unit: KG.includes(get('unit').toLowerCase()) ? 'kg' : 'piece' };
+  if (get('category')) product.category = get('category');
+  if (get('image')) product.image = get('image');
+  if (YES.includes(latinDigits(get('featured')).toLowerCase())) product.featured = true;
+  if (get('offerPrice')) {
+    const offer = parsePrice(stripCurrency(get('offerPrice'), currency), decimals);
+    if (offer > 0 && offer < price) {
+      product.offerPrice = offer;
+      if (get('offerUntil')) product.offerUntil = parseDate(get('offerUntil'));
+    } else warn(`سعر العرض لـ«${name}» ليس أقل من السعر، فتم تجاهله`);
+  }
+  if (/^\d{13}$/.test(code) && !checkDigitOk(code)) warn(`خانة التحقق في الباركود ${code} خاطئة، وقد لا يُقرأ`);
+  return product;
+}
+
+/**
+ * يحوّل الصفوف إلى { products, fields, errors, warnings }.
+ * columns: توزيع الأعمدة الذي وافق عليه المستخدم. بدونه تُقبل العناوين المعروفة فقط
  * readPicture: يقرأ الباركود من صورة، لملفات Excel التي تضع صورته بدل رقمه
  */
-export async function readRows([header, ...rows], { decimals, currency, readPicture }) {
-  if (!header) throw new Error('الملف فارغ');
-  const names = header.cells.map((c) => c.trim().replace(/\s+/g, ' ').toLowerCase());
-  const col = {};
-  for (const [field, aliases] of Object.entries(HEADERS)) col[field] = names.findIndex((n) => aliases.includes(n));
-  const missing = ['barcode', 'name', 'price'].filter((f) => col[f] < 0 && !(f === 'barcode' && col.barcodeImage >= 0)).map((f) => HEADERS[f].find((h) => /[ء-ي]/.test(h)));
-  if (missing.length) throw new Error(`أعمدة ناقصة في الملف: ${missing.join('، ')}`);
+export async function readRows(rows, { decimals, currency, readPicture, header, columns }) {
+  if (!rows.length) throw new Error('الملف فارغ');
+  if (!columns) {
+    const found = detectColumns(rows, { currency });
+    ({ header, columns } = found);
+    for (const f of found.guessed) delete columns[f];
+  }
+  const has = (f) => columns[f] !== undefined;
+  const missing = Object.keys(REQUIRED).filter((f) => !has(f) && !(f === 'barcode' && has('barcodeImage')));
+  if (missing.length) throw new Error(`أعمدة ناقصة في الملف: ${missing.map((f) => REQUIRED[f]).join('، ')}`);
 
   const products = new Map();
   const errors = [], warnings = [];
-  for (const { line, cells, pictures } of rows) {
-    const get = (f) => (col[f] < 0 ? '' : (cells[col[f]] ?? '').trim());
+  for (const { line, cells, pictures } of rows.slice(header + 1)) {
     try {
-      let raw = get('barcode');
-      if (!raw) {
-        const picture = pictures?.get(col.barcode) ?? pictures?.get(col.barcodeImage);
-        if (picture) raw = await readPicture(picture);
-        if (!raw) throw new Error(picture ? 'تعذّرت قراءة الباركود من الصورة، اكتب رقمه' : 'الباركود ناقص');
+      const values = {};
+      for (const f of Object.keys(columns)) values[f] = (cells[columns[f]] ?? '').trim();
+      if (!values.barcode) {
+        const picture = pictures?.get(columns.barcode) ?? pictures?.get(columns.barcodeImage);
+        if (picture) values.barcode = await readPicture(picture);
+        if (picture && !values.barcode) throw new Error('تعذّرت قراءة الباركود من الصورة، اكتب رقمه');
       }
-      if (/^\d+([.,]\d+)?E\+?\d+$/i.test(latinDigits(raw))) {
-        throw new Error(`حوّل Excel الباركود إلى «${raw}»، اجعل العمود نصًا ثم أعد التصدير`);
-      }
-      const code = cleanCode(raw);
-      if (!code) throw new Error(`الباركود «${raw}» غير صالح`);
-      const name = get('name');
-      if (!name) throw new Error('اسم المنتج ناقص');
-      const price = parsePrice(stripCurrency(get('price'), currency), decimals);
-      if (!price) throw new Error('السعر صفر');
-      const product = { code, name, price, unit: KG.includes(get('unit').toLowerCase()) ? 'kg' : 'piece' };
-      if (get('category')) product.category = get('category');
-      if (get('image')) product.image = get('image');
-      if (YES.includes(latinDigits(get('featured')).toLowerCase())) product.featured = true;
-      if (get('offerPrice')) {
-        const offer = parsePrice(stripCurrency(get('offerPrice'), currency), decimals);
-        if (offer > 0 && offer < price) {
-          product.offerPrice = offer;
-          if (get('offerUntil')) product.offerUntil = parseDate(get('offerUntil'));
-        } else warnings.push({ line, message: `سعر العرض لـ«${name}» ليس أقل من السعر، فتم تجاهله` });
-      }
-      if (/^\d{13}$/.test(code) && !checkDigitOk(code)) {
-        warnings.push({ line, message: `خانة التحقق في الباركود ${code} خاطئة، وقد لا يُقرأ` });
-      }
-      const key = codeKey(code);
-      if (products.has(key)) warnings.push({ line, message: `الباركود ${code} مكرر، واعتُمد السطر الأخير` });
+      const product = buildProduct((f) => values[f] ?? '', { decimals, currency, warn: (message) => warnings.push({ line, message }) });
+      const key = codeKey(product.code);
+      if (products.has(key)) warnings.push({ line, message: `الباركود ${product.code} مكرر، واعتُمد السطر الأخير` });
       products.set(key, product);
     } catch (e) {
       errors.push({ line, message: e.message });
     }
   }
-  return { products: [...products.values()], errors, warnings };
+  return { products: [...products.values()], fields: Object.keys(columns), errors, warnings };
 }

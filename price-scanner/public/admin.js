@@ -1,23 +1,35 @@
 const $ = (id) => document.getElementById(id);
-const { decimals, currency } = await (await fetch('/api/config')).json();
-const money = (v) => `${(v / 10 ** decimals).toFixed(decimals)} ${currency}`;
+let config = await (await fetch('/api/config')).json();
+const unit = 10 ** config.decimals;
+const plain = (v) => (v === undefined ? '' : (v / unit).toFixed(config.decimals));
+const money = (v) => `${plain(v)} ${config.currency}`;
 const when = (iso) => new Date(iso).toLocaleString('ar-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
 
 async function api(path, body) {
   const res = await fetch(`/api/admin/${path}`, body !== undefined ? { method: 'POST', headers: { 'X-Admin': '1' }, body } : undefined);
   const data = await res.json();
-  if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status, data });
+  if (!res.ok) throw Object.assign(new Error(data.error), { data });
   return data;
+}
+const errorText = (e) => (e.data ? e.message : 'تعذّر الاتصال بالتطبيق. تأكد أنه يعمل ثم حاول مرة أخرى.');
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
 }
 
 function table(target, heads, rows, empty) {
-  if (!rows.length) {
-    target.replaceChildren(Object.assign(document.createElement('p'), { textContent: empty }));
-    return;
-  }
-  const t = document.createElement('table');
-  const head = t.createTHead().insertRow();
-  for (const h of heads) head.append(Object.assign(document.createElement('th'), { textContent: h }));
+  if (!rows.length) return target.replaceChildren(el('p', { textContent: empty }));
+  const t = el('table');
+  t.createTHead().insertRow().append(...heads.map((h) => el('th', { textContent: h })));
   const body = t.createTBody();
   for (const r of rows) {
     const tr = body.insertRow();
@@ -26,58 +38,256 @@ function table(target, heads, rows, empty) {
   target.replaceChildren(t);
 }
 
+// ---------- الرئيسية والتنبيهات ----------
 async function refresh() {
   const s = await api('stats');
-  $('summary').textContent = s.updatedAt
-    ? `${s.products} منتج، ${s.offers} في صفحة العروض، آخر تحديث ${when(s.updatedAt)}` : 'لم تُستورد الأسعار بعد';
+  $('empty-start').hidden = s.products > 0;
+  $('facts').replaceChildren(...[
+    ['المنتجات', s.products], ['في صفحة العروض', s.offers], ['عمليات المسح', s.totalScans],
+    ['آخر تحديث للأسعار', s.updatedAt ? when(s.updatedAt) : 'لا يوجد'],
+  ].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
   const max = Math.max(1, ...s.week.map((d) => d.count));
   $('week').replaceChildren(...s.week.map((d) => {
-    const li = document.createElement('li'), box = document.createElement('div'), bar = document.createElement('i');
+    const bar = el('i');
     bar.style.height = `${(d.count / max) * 65}px`;
-    box.append(String(d.count), bar);
-    li.append(box, new Date(`${d.date}T12:00`).toLocaleDateString('ar', { weekday: 'long' }));
-    return li;
+    return el('li', {}, el('div', {}, String(d.count), bar), new Date(`${d.date}T12:00`).toLocaleDateString('ar', { weekday: 'long' }));
   }));
-  table($('missing'), ['الباركود', 'مرات المسح', 'آخر مرة'], s.missing.map((m) => [m.code, String(m.count), when(m.lastAt)]),
-    'كل ما مسحه المتسوقون له سعر.');
   table($('top'), ['المنتج', 'مرات المسح'], s.top.map((p) => [p.name, String(p.count)]), 'لم يمسح أحد منتجًا بعد.');
-  table($('reports'), ['المنتج', 'سعر الرف', 'سعر المنظومة', 'الوقت', ''], s.reports.map((r) => {
-    const done = Object.assign(document.createElement('button'), { className: 'btn', textContent: 'تم الحل' });
-    done.onclick = async () => {
-      done.disabled = true;
-      await api(`reports/${r.id}/resolve`, '').catch((e) => alert(e.message));
+
+  const alerts = s.missing.length + s.reports.length;
+  $('alert-count').hidden = !alerts;
+  $('alert-count').textContent = alerts;
+  table($('missing'), ['الباركود', 'مرات المسح', 'آخر مرة', ''], s.missing.map((m) => [m.code, String(m.count), when(m.lastAt),
+    el('button', { className: 'btn', textContent: 'عرّف المنتج', onclick: () => openEditor({ code: m.code }, true) })]),
+  'كل ما مسحه المتسوقون له سعر.');
+  table($('reports'), ['المنتج', 'سعر الرف', 'سعر المنظومة', 'الوقت', ''], s.reports.map((r) => [r.name, money(r.shelfPrice), money(r.systemPrice), when(r.at),
+    el('button', { className: 'btn', textContent: 'تم الحل', onclick: async (e) => {
+      e.target.disabled = true;
+      await api(`reports/${r.id}/resolve`, '').catch((err) => toast(errorText(err)));
       refresh();
-    };
-    return [r.name, money(r.shelfPrice), money(r.systemPrice), when(r.at), done];
-  }), 'لا توجد بلاغات مفتوحة.');
+    } })]), 'لا توجد بلاغات مفتوحة.');
 }
 
-function showImport(message, d = {}) {
-  const issues = [...(d.errors ?? []).map((e) => ({ ...e, kind: 'لم يُستورد' })), ...(d.warnings ?? []).map((w) => ({ ...w, kind: 'تنبيه' }))];
-  const ul = document.createElement('ul');
-  ul.className = 'issues';
-  for (const i of issues) ul.append(Object.assign(document.createElement('li'), { textContent: `السطر ${i.line} (${i.kind}): ${i.message}` }));
-  $('import-result').replaceChildren(Object.assign(document.createElement('p'), { textContent: message }), issues.length ? ul : '');
+// ---------- المنتجات ----------
+let page = 0;
+let searchId = 0;
+async function loadProducts() {
+  const id = ++searchId;
+  const q = $('search').value.trim();
+  const { items, total, size } = await api(`products?q=${encodeURIComponent(q)}&page=${page}`);
+  if (id !== searchId) return;
+  if (!items.length && page > 0) {
+    page = Math.max(0, Math.ceil(total / size) - 1);
+    return loadProducts();
+  }
+  $('product-count').textContent = total ? `${total} منتج` : '';
+  table($('products'), ['المنتج', 'السعر', 'العرض', 'الباركود', 'القسم', ''], items.map((p) => [
+    p.name + (p.featured ? ' (مميز)' : ''), money(p.price) + (p.unit === 'kg' ? ' للكيلو' : ''),
+    p.offerPrice ? money(p.offerPrice) + (p.offerUntil ? ` حتى ${p.offerUntil}` : '') : '',
+    p.code, p.category ?? '',
+    el('button', { className: 'btn', textContent: 'تعديل', ariaLabel: `تعديل ${p.name}`, onclick: () => openEditor(p) }),
+  ]), q ? 'لا يوجد منتج بهذا الاسم أو الباركود.' : 'لا توجد منتجات بعد. ارفع ملف Excel أو أضف منتجًا.');
+  $('pager').hidden = total <= size;
+  $('page-no').textContent = `صفحة ${page + 1} من ${Math.max(1, Math.ceil(total / size))}`;
+  $('prev').disabled = page === 0;
+  $('next').disabled = (page + 1) * size >= total;
 }
+let typing;
+$('search').oninput = () => {
+  clearTimeout(typing);
+  typing = setTimeout(() => { page = 0; loadProducts(); }, 200);
+};
+$('prev').onclick = () => { page--; loadProducts(); };
+$('next').onclick = () => { page++; loadProducts(); };
 
-$('import').onsubmit = async (e) => {
+let editing = null;
+function openEditor(p, isNew = false) {
+  editing = isNew ? null : p;
+  const f = $('product-form').elements;
+  f.barcode.value = p.code ?? '';
+  for (const k of ['name', 'category', 'image', 'offerUntil']) f[k].value = p[k] ?? '';
+  f.price.value = plain(p.price);
+  f.offerPrice.value = plain(p.offerPrice);
+  f.unit.value = p.unit ?? 'piece';
+  f.featured.checked = Boolean(p.featured);
+  $('editor-title').textContent = isNew ? 'منتج جديد' : 'تعديل المنتج';
+  $('editor-delete').hidden = isNew;
+  $('editor-error').textContent = '';
+  $('editor').showModal();
+  (p.code ? f.name : f.barcode).focus();
+}
+$('new-product').onclick = () => openEditor({}, true);
+document.querySelector('[data-new]').onclick = () => setTimeout(() => openEditor({}, true));
+$('editor-cancel').onclick = () => $('editor').close();
+$('product-form').onsubmit = async (e) => {
   e.preventDefault();
-  const [file] = $('file').files;
-  const send = async (force) => {
-    const r = await api(`import${force ? '?force=1' : ''}`, file);
-    showImport(`استُورد ${r.imported} منتج. صفوف مرفوضة: ${r.errorCount}، تنبيهات: ${r.warningCount}.`, r);
-    await refresh();
-  };
-  const fail = (err) => showImport(err.data ? err.message : 'تعذّر رفع الملف. حاول مرة أخرى.', err.data);
+  const values = Object.fromEntries(new FormData(e.target));
+  values.featured = values.featured ? 'نعم' : '';
   try {
-    await send(false);
+    const { product, warnings } = await api('products', JSON.stringify({ ...values, originalCode: editing?.code }));
+    $('editor').close();
+    toast(warnings.length ? `حُفظ «${product.name}». تنبيه: ${warnings.join('، ')}` : `حُفظ «${product.name}»، ويمكن للمتسوق مسحه الآن`);
+    loadProducts();
+    refresh();
   } catch (err) {
-    if (err.status === 409 && confirm(`${err.message}. هل تريد استبدال الأسعار بهذا الملف؟`)) await send(true).catch(fail);
-    else fail(err);
+    $('editor-error').textContent = errorText(err);
+  }
+};
+$('editor-delete').onclick = async () => {
+  if (!confirm(`هل تريد حذف «${editing.name}»؟ لن يجد المتسوق سعره بعد الحذف.`)) return;
+  try {
+    await api('products/delete', JSON.stringify({ code: editing.code }));
+    $('editor').close();
+    toast('حُذف المنتج');
+    loadProducts();
+    refresh();
+  } catch (err) {
+    $('editor-error').textContent = errorText(err);
   }
 };
 
-await refresh();
-const qr = await api('qr');
-$('qr').innerHTML = qr.svg;
-$('qr-url').textContent = qr.url;
+// ---------- رفع الملف ----------
+const FIELDS = [
+  ['barcode', 'الباركود'], ['name', 'اسم المنتج'], ['price', 'السعر'], ['offerPrice', 'سعر العرض'], ['offerUntil', 'نهاية العرض'],
+  ['unit', 'الوحدة'], ['category', 'القسم'], ['image', 'صورة المنتج'], ['featured', 'مميز'], ['barcodeImage', 'صورة الباركود'],
+];
+let file = null;
+let preview = null;
+
+function importMessage(text, bad, d = {}) {
+  const issues = [...(d.errors ?? []).map((i) => ['لم يُحفظ', i]), ...(d.warnings ?? []).map((i) => ['تنبيه', i])];
+  $('import-result').replaceChildren(el('p', { textContent: text, className: bad ? 'bad' : '' }),
+    issues.length ? el('ul', { className: 'issues' }, ...issues.map(([kind, i]) => el('li', { textContent: `السطر ${i.line} (${kind}): ${i.message}` }))) : '');
+}
+
+async function loadPreview(params = {}) {
+  const query = new URLSearchParams(params);
+  try {
+    preview = await api(`preview?${query}`, file);
+  } catch (e) {
+    $('mapping').hidden = true;
+    return importMessage(errorText(e), true);
+  }
+  $('mapping').hidden = false;
+  $('mapping-error').textContent = '';
+  $('sheet-field').hidden = preview.sheets.length < 2;
+  $('sheet').replaceChildren(...preview.sheets.map((s, i) => new Option(s, i, false, String(i) === String(params.sheet ?? 0))));
+  $('header').replaceChildren(new Option('الملف بلا عناوين', -1, false, preview.header === -1),
+    ...preview.head.map((h) => new Option(`السطر ${h.line}: ${h.text || 'صور فقط'}`, h.index, false, h.index === preview.header)));
+  $('mapping-note').textContent = preview.guessed.length
+    ? `تعرّفنا على بعض الأعمدة من محتواها: ${preview.guessed.map((g) => FIELDS.find(([f]) => f === g)[1]).join('، ')}. راجعها قبل الحفظ.`
+    : `في الملف ${preview.rows} صف. راجع نوع كل عمود، ثم احفظ.`;
+
+  const t = el('table');
+  const head = t.createTHead().insertRow();
+  preview.titles.forEach((title, i) => {
+    const select = el('select', { ariaLabel: `نوع العمود ${title || i + 1}` });
+    select.append(new Option('تجاهل', ''), ...FIELDS.map(([f, label]) => new Option(label, f, false, preview.columns[f] === i)));
+    select.onchange = () => {
+      // لكل نوع عمود واحد فقط
+      if (select.value) for (const other of head.querySelectorAll('select')) if (other !== select && other.value === select.value) other.value = '';
+      paint();
+    };
+    head.append(el('th', {}, el('span', { textContent: title || `العمود ${i + 1}` }), select));
+  });
+  const body = t.createTBody();
+  for (const row of preview.sample) {
+    const tr = body.insertRow();
+    for (const c of row) tr.insertCell().textContent = c;
+  }
+  const paint = () => head.querySelectorAll('select').forEach((s, i) => {
+    for (const row of t.rows) row.cells[i]?.classList.toggle('used', Boolean(s.value));
+  });
+  paint();
+  $('preview').replaceChildren(t);
+}
+
+function pickFile(f) {
+  if (!f) return;
+  file = f;
+  importMessage(`الملف: ${f.name}`);
+  loadPreview();
+}
+function resetImport() {
+  file = preview = null;
+  $('mapping').hidden = true;
+}
+$('file').onchange = (e) => {
+  pickFile(e.target.files[0]);
+  e.target.value = '';
+};
+$('drop').ondragover = (e) => { e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = (e) => {
+  e.preventDefault();
+  $('drop').classList.remove('over');
+  pickFile(e.dataTransfer.files[0]);
+};
+$('sheet').onchange = () => loadPreview({ sheet: $('sheet').value });
+$('header').onchange = () => loadPreview({ sheet: $('sheet').value || 0, header: $('header').value });
+$('cancel-import').onclick = () => { resetImport(); $('import-result').replaceChildren(); };
+$('mapping').onsubmit = async (e) => {
+  e.preventDefault();
+  const columns = {};
+  $('preview').querySelectorAll('select').forEach((s, i) => { if (s.value) columns[s.value] = i; });
+  const missing = FIELDS.slice(0, 3).filter(([f]) => columns[f] === undefined && !(f === 'barcode' && columns.barcodeImage !== undefined));
+  if (missing.length) {
+    $('mapping-error').textContent = `حدّد عمود: ${missing.map(([, label]) => label).join('، ')}`;
+    return;
+  }
+  const mode = new FormData(e.target).get('mode');
+  if (mode === 'replace' && !confirm('سيُحذف كل ما هو مسجّل الآن، ويحل محتوى الملف مكانه. هل تريد المتابعة؟')) return;
+  const query = new URLSearchParams({ mode, header: preview.header, sheet: $('sheet').value || 0, columns: JSON.stringify(columns) });
+  if (mode === 'replace') query.set('force', '1');
+  $('do-import').disabled = true;
+  $('do-import').textContent = 'جارٍ الحفظ…';
+  try {
+    const r = await api(`import?${query}`, file);
+    const done = mode === 'merge' ? `أُضيف ${r.added} منتج، وحُدّث ${r.updated}` : `حُفظ ${r.imported} منتج`;
+    importMessage(`${done}. يمكن للمتسوق مسحها الآن.${r.errorCount ? ` لم تُحفظ ${r.errorCount} من الصفوف:` : ''}`, false, r);
+    $('import-result').append(el('a', { className: 'btn', href: '#products', textContent: 'اعرض المنتجات' }));
+    resetImport();
+    refresh();
+  } catch (err) {
+    $('mapping-error').textContent = errorText(err);
+    if (err.data?.errors) importMessage(err.message, true, err.data);
+  } finally {
+    $('do-import').disabled = false;
+    $('do-import').textContent = 'احفظ المنتجات';
+  }
+};
+
+// ---------- الإعدادات ----------
+for (const k of ['storeName', 'currency', 'contactWhatsapp']) $('settings').elements[k].value = config[k] ?? '';
+$('settings').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const saved = await api('settings', JSON.stringify(Object.fromEntries(new FormData(e.target))));
+    config = { ...config, ...saved };
+    e.target.elements.contactWhatsapp.value = saved.contactWhatsapp;
+    $('settings-status').textContent = 'حُفظت الإعدادات.';
+  } catch (err) {
+    $('settings-status').textContent = errorText(err);
+  }
+};
+
+// ---------- التنقل ----------
+const pages = ['home', 'products', 'import', 'alerts', 'promote', 'settings'];
+function route() {
+  const now = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  for (const p of pages) $(`page-${p}`).hidden = p !== now;
+  for (const a of document.querySelectorAll('.side nav a')) {
+    if (a.hash === `#${now}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  if (now === 'products') loadProducts().catch((e) => toast(errorText(e)));
+  if (now === 'home' || now === 'alerts') refresh().catch((e) => toast(errorText(e)));
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+route();
+refresh().catch(() => {});
+api('qr').then((qr) => {
+  $('qr').innerHTML = qr.svg;
+  $('qr-url').textContent = qr.url;
+});

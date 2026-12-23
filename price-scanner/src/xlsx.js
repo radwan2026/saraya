@@ -18,8 +18,8 @@ const textOf = (xml) => tags(xml.replace(/<rPh[\s\S]*?<\/rPh>/g, ''), 't').map((
 
 const columnIndex = (ref) => [...ref.replace(/\d+/g, '')].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 
-/** يقرأ أول ورقة. pictures: رقم العمود ← بيانات الصورة الموضوعة في الخلية أو فوقها */
-export function readXlsx(buf) {
+/** يقرأ ورقة ويعيد { sheets: الأسماء, rows }. pictures: رقم العمود ← بيانات الصورة الموضوعة في الخلية أو فوقها */
+export function readXlsx(buf, sheetIndex = 0) {
   let total = 0;
   let files;
   try {
@@ -46,8 +46,9 @@ export function readXlsx(buf) {
     }));
 
   const workbook = 'xl/workbook.xml';
-  const [first] = tags(xml(workbook), 'sheet');
-  const sheetPath = first && rels(workbook).get(attr(first.attrs, 'r:id'))?.path;
+  const sheets = tags(xml(workbook), 'sheet').filter((s) => !/hidden/i.test(attr(s.attrs, 'state') ?? ''));
+  const chosen = sheets[sheetIndex];
+  const sheetPath = chosen && rels(workbook).get(attr(chosen.attrs, 'r:id'))?.path;
   const sheet = sheetPath && xml(sheetPath);
   if (!sheet) throw new Error('ليس ملف Excel صالحًا');
 
@@ -94,7 +95,10 @@ export function readXlsx(buf) {
       }
     }
   }
-  return [...rows.values()].filter((r) => r.pictures.size || r.cells.some((c) => c.trim()));
+  return {
+    sheets: sheets.map((s) => attr(s.attrs, 'name') ?? ''),
+    rows: [...rows.values()].filter((r) => r.pictures.size || r.cells.some((c) => c.trim())),
+  };
 }
 
 /** صور «وضع في خلية» في Excel الحديث، ومسارها: vm ← metadata ← richValue ← علاقة ← ملف */

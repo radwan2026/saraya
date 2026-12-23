@@ -186,3 +186,51 @@ test('الصفحات العامة متاحة والملصق للإدارة فق�
   for (const p of ['/', '/about', '/img/logo.webp', '/vendor/display-arabic.woff2', '/api/offers']) assert.equal((await fetch(base + p)).status, 200, p);
   assert.equal((await fetch(`${base}/poster`)).status, 401);
 });
+
+test('أي ملف: يُقترح توزيع الأعمدة ولا يُستورد دون موافقة', async () => {
+  const { previewFile } = await import('../src/import.js');
+  const file = Buffer.from('تقرير الأصناف,,,,\nم,المادة الغذائية,سعر الشراء,القيمة,الرمز الدولي\n1,شاي,2.5,3.5,6240000669027\n2,سكر ناعم,1.5,2,8681655741443\n');
+  const p = previewFile(file, {});
+  assert.equal(p.header, 1);
+  assert.deepEqual(p.columns, { barcode: 4, price: 3, name: 1 });
+  assert.equal(p.guessed.length, 3);
+  assert.equal(p.rows, 2);
+  await assert.rejects(read(file), /أعمدة ناقصة/);
+  const r = await readPriceFile(file, { decimals: 2, header: p.header, columns: p.columns });
+  assert.deepEqual(r.products.map((x) => [x.name, x.price]), [['شاي', 350], ['سكر ناعم', 200]]);
+  const bare = previewFile(Buffer.from('6240000669027,شاي,3\n8681655741443,سكر,2\n'), {});
+  assert.deepEqual([bare.header, bare.columns], [-1, { barcode: 0, price: 2, name: 1 }]);
+});
+
+test('الدمج يحدّث السعر ويحفظ ما ليس في الملف', () => {
+  const s = new Store();
+  s.replaceCatalog([{ code: '1', name: 'أ', price: 1000, unit: 'kg', category: 'ق', offerPrice: 800 }, { code: '2', name: 'ب', price: 5, unit: 'piece' }]);
+  const r = s.mergeCatalog([{ code: '01', name: 'أ', price: 700, unit: 'piece' }, { code: '3', name: 'ج', price: 9, unit: 'piece' }], ['barcode', 'name', 'price']);
+  assert.deepEqual(r, { added: 1, updated: 1 });
+  assert.equal(s.products.size, 3);
+  const p = s.lookup('1');
+  assert.deepEqual([p.price, p.category, p.sold], [700, 'ق', 'per-kg'], 'العرض الأعلى من السعر الجديد لا يُطبَّق');
+});
+
+test('المنصة: إضافة منتج وتعديله وحذفه والإعدادات', async () => {
+  const send = async (path, body) => {
+    const res = await post(`/api/admin/${path}`, JSON.stringify(body), { ...auth, 'X-Admin': '1' });
+    return [res.status, await res.json()];
+  };
+  const tea = { barcode: '9990000009992', name: 'شاي', price: '٣٫٥' };
+  store.scan('9990000009992');
+  assert.equal((await send('products', tea))[0], 200);
+  assert.equal(store.stats().missing.length, 0, 'المنتج المعرّف يخرج من النواقص');
+  assert.equal((await (await fetch(`${base}/api/product/9990000009992`)).json()).product.price, 350);
+  assert.match((await send('products', tea))[1].error, /مسجّل باسم/);
+  assert.equal((await send('products', { ...tea, price: '4', barcode: '8681655741443', originalCode: '9990000009992' }))[0], 200);
+  assert.equal(store.lookup('9990000009992'), null);
+  assert.equal(store.search('شاي', 0).total, 1);
+  assert.equal((await send('products/delete', { code: '8681655741443' }))[0], 200);
+  assert.equal((await send('products', { ...tea, price: '' }))[0], 400);
+  assert.equal((await send('settings', { storeName: 'سوق', currency: 'دينار', contactWhatsapp: '+218 91-000 0000' }))[1].contactWhatsapp, '218910000000');
+  assert.equal((await (await fetch(`${base}/api/config`)).json()).storeName, 'سوق');
+  assert.equal((await send('settings', { storeName: 'سوق', currency: 'دينار', contactWhatsapp: '0910' }))[0], 400);
+  assert.equal((await fetch(`${base}/api/admin/products`)).status, 401);
+  assert.equal((await post('/api/admin/preview?columns=x', CSV, { ...auth, 'X-Admin': '1' })).status, 400);
+});

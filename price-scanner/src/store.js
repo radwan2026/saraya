@@ -16,6 +16,7 @@ export class Store {
   constructor({ dir = null, scaleBarcodes = [], currencyDecimals = 2, now = () => new Date() } = {}) {
     Object.assign(this, { dir, scaleBarcodes, currencyDecimals, now });
     if (dir) mkdirSync(dir, { recursive: true });
+    this.settings = this.#read('settings.json') ?? {};
     const catalog = this.#read('catalog.json') ?? { updatedAt: null, products: [] };
     if (catalog.decimals !== undefined && catalog.decimals !== currencyDecimals) {
       throw new Error('تغيّر currencyDecimals بعد استيراد الأسعار. احذف data/catalog.json ثم أعد الاستيراد.');
@@ -58,6 +59,56 @@ export class Store {
     });
   }
 
+  saveSettings(settings) {
+    this.settings = { ...this.settings, ...settings };
+    this.#write('settings.json', this.settings);
+  }
+
+  /** يضيف الجديد ويحدّث الموجود. الحقول غير الموجودة في الملف (fields) تبقى كما كانت */
+  mergeCatalog(products, fields) {
+    const all = new Map(this.products);
+    let added = 0;
+    for (const p of products) {
+      const key = codeKey(p.code);
+      const old = all.get(key);
+      if (!old) added++;
+      const kept = Object.fromEntries(Object.entries(old ?? {}).filter(([f]) => !fields.includes(f)));
+      const next = { ...kept, ...p };
+      if (old && !fields.includes('unit')) next.unit = old.unit;
+      all.set(key, next);
+    }
+    this.replaceCatalog([...all.values()]);
+    return { added, updated: products.length - added };
+  }
+
+  /** يحفظ منتجًا. originalCode: باركوده قبل التعديل، وغيابه يعني منتجًا جديدًا */
+  saveProduct(product, originalCode) {
+    const key = codeKey(product.code);
+    const oldKey = originalCode && codeKey(originalCode);
+    const taken = this.products.get(key);
+    if (taken && key !== oldKey) throw new Error(`هذا الباركود مسجّل باسم «${taken.name}»`);
+    const all = new Map(this.products);
+    if (oldKey) all.delete(oldKey);
+    all.set(key, product);
+    this.replaceCatalog([...all.values()]);
+  }
+
+  removeProduct(code) {
+    const all = new Map(this.products);
+    if (!all.delete(codeKey(code))) return false;
+    this.replaceCatalog([...all.values()]);
+    return true;
+  }
+
+  search(q, page, size = 50) {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = [...this.products.values()].reverse().filter((p) => {
+      const text = `${p.code} ${p.name} ${p.category ?? ''}`.toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+    return { total: found.length, items: found.slice(page * size, (page + 1) * size), size };
+  }
+
   replaceCatalog(products) {
     const updatedAt = this.now().toISOString();
     this.#write('catalog.json', { updatedAt, decimals: this.currencyDecimals, products });
@@ -85,7 +136,7 @@ export class Store {
   }
 
   #view(p, code) {
-    const onOffer = p.offerPrice && (!p.offerUntil || localDate(this.now()) <= p.offerUntil);
+    const onOffer = p.offerPrice && p.offerPrice < p.price && (!p.offerUntil || localDate(this.now()) <= p.offerUntil);
     return {
       code,
       name: p.name,

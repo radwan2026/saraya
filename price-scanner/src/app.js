@@ -3,8 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer';
-import { checkDigitOk, cleanCode, parsePrice } from './codes.js';
-import { readPriceFile } from './import.js';
+import { checkDigitOk, cleanCode, latinDigits, parsePrice } from './codes.js';
+import { buildProduct, FIELDS } from './csv.js';
+import { previewFile, readPriceFile } from './import.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const MODULES = join(ROOT, 'node_modules');
@@ -28,7 +29,7 @@ const STATIC = {
   '/vendor/font-arabic.woff2': join(FONT, 'readex-pro-arabic-wght-normal.woff2'),
   '/vendor/font-latin.woff2': join(FONT, 'readex-pro-latin-wght-normal.woff2'),
 };
-for (const f of ['app.js', 'admin.js', 'samples.js', 'about.js', 'poster.js', 'style.css', 'about.css', 'sw.js', 'manifest.webmanifest',
+for (const f of ['app.js', 'admin.js', 'samples.js', 'about.js', 'poster.js', 'style.css', 'about.css', 'admin.css', 'sw.js', 'manifest.webmanifest',
   'img/logo.webp', 'img/mark.webp', 'img/word.webp', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png',
   'img/screen-price.webp', 'img/screen-offers.webp', 'img/screen-cart.webp']) {
   STATIC[`/${f}`] = join(ROOT, 'public', f);
@@ -74,7 +75,9 @@ async function readJson(req) {
 
 const sha = (s) => createHash('sha256').update(s).digest();
 
-export function createHandler({ store, config, adminPassword, demo = false, publicUrl }) {
+export function createHandler({ store, config: base, adminPassword, demo = false, publicUrl }) {
+  // إعدادات المنصة تتقدّم على config.js
+  let config = { ...base, ...store.settings };
   const expected = sha(adminPassword);
   const reportHits = new Map();
 
@@ -106,6 +109,28 @@ export function createHandler({ store, config, adminPassword, demo = false, publ
     if (!code) throw new HttpError(400, 'رقم الباركود غير صالح');
     return code;
   };
+
+  /** خيارات الاستيراد من الرابط: الورقة، وصف العناوين، وتوزيع الأعمدة */
+  function importOptions(params) {
+    const int = (name, min) => {
+      if (!params.has(name)) return undefined;
+      const n = Number(params.get(name));
+      if (!Number.isInteger(n) || n < min || n > 1e6) throw new HttpError(400, 'طلب غير صالح');
+      return n;
+    };
+    const options = { sheet: int('sheet', 0), header: int('header', -1), decimals: config.currencyDecimals, currency: config.currency };
+    if (params.has('columns')) {
+      let columns;
+      try {
+        columns = JSON.parse(params.get('columns'));
+      } catch { /* يُرفض أدناه */ }
+      const valid = columns && typeof columns === 'object' && options.header !== undefined
+        && Object.entries(columns).every(([f, i]) => FIELDS.includes(f) && Number.isInteger(i) && i >= 0);
+      if (!valid) throw new HttpError(400, 'توزيع الأعمدة غير صالح');
+      options.columns = columns;
+    }
+    return options;
+  }
 
   async function route(req, res, url) {
     const path = url.pathname;
@@ -165,20 +190,64 @@ export function createHandler({ store, config, adminPassword, demo = false, publ
       requireAdmin(req, res);
       if (is('GET', '/api/admin/stats')) return store.stats();
       if (is('GET', '/api/admin/qr')) return { url: publicUrl, svg: await barcodeSvg(publicUrl, { format: 'QRCode', scale: 8 }) };
-      if (is('POST', '/api/admin/import')) {
-        let result;
+      if (is('POST', '/api/admin/preview')) {
+        const options = importOptions(url.searchParams);
         const body = await readBody(req, 30 * 1024 * 1024);
         try {
-          result = await readPriceFile(body, { decimals: config.currencyDecimals, currency: config.currency });
+          return previewFile(body, options);
         } catch (e) {
           throw new HttpError(400, e.message);
         }
-        const { products, errors, warnings } = result;
+      }
+      if (is('GET', '/api/admin/products')) {
+        const page = Math.max(0, Math.trunc(Number(url.searchParams.get('page'))) || 0);
+        return store.search(url.searchParams.get('q') ?? '', page);
+      }
+      if (is('POST', '/api/admin/products')) {
+        const { originalCode, ...values } = await readJson(req);
+        try {
+          const warnings = [];
+          const product = buildProduct((f) => String(values[f] ?? '').trim(), {
+            decimals: config.currencyDecimals, currency: config.currency, warn: (m) => warnings.push(m),
+          });
+          store.saveProduct(product, originalCode && codeOrFail(originalCode));
+          return { product, warnings };
+        } catch (e) {
+          throw e instanceof HttpError ? e : new HttpError(400, e.message);
+        }
+      }
+      if (is('POST', '/api/admin/products/delete')) {
+        if (!store.removeProduct(codeOrFail((await readJson(req)).code))) throw new HttpError(404, 'المنتج غير موجود');
+        return { ok: true };
+      }
+      if (is('POST', '/api/admin/settings')) {
+        const body = await readJson(req);
+        const text = (name, max) => String(body[name] ?? '').trim().slice(0, max);
+        const settings = { storeName: text('storeName', 60), currency: text('currency', 20), contactWhatsapp: latinDigits(text('contactWhatsapp', 30)).replace(/[\s+()-]/g, '').replace(/^00/, '') };
+        if (!settings.storeName || !settings.currency) throw new HttpError(400, 'اكتب اسم السوق والعملة');
+        if (settings.contactWhatsapp && !/^[1-9]\d{7,14}$/.test(settings.contactWhatsapp)) {
+          throw new HttpError(400, 'اكتب رقم واتساب مع رمز الدولة، مثل 218910000000');
+        }
+        store.saveSettings(settings);
+        config = { ...base, ...store.settings };
+        return settings;
+      }
+      if (is('POST', '/api/admin/import')) {
+        const options = importOptions(url.searchParams);
+        let result;
+        const body = await readBody(req, 30 * 1024 * 1024);
+        try {
+          result = await readPriceFile(body, options);
+        } catch (e) {
+          throw new HttpError(400, e.message);
+        }
+        const { products, fields, errors, warnings } = result;
         const summary = {
           imported: products.length, errorCount: errors.length, errors: errors.slice(0, 50),
           warningCount: warnings.length, warnings: warnings.slice(0, 50),
         };
         if (!products.length) throw new HttpError(400, 'لا يوجد أي منتج صالح، ولم تتغير الأسعار', summary);
+        if (url.searchParams.get('mode') === 'merge') return { ...summary, ...store.mergeCatalog(products, fields) };
         // ملف ناقص يمسح أسعار السوق، فنطلب التأكيد عند انخفاض كبير
         if (products.length < store.products.size / 2 && url.searchParams.get('force') !== '1') {
           throw new HttpError(409, `الملف فيه ${products.length} منتج فقط، والمسجّل الآن ${store.products.size}`, summary);

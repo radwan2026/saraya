@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
-import { networkInterfaces } from 'node:os';
+import { homedir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from './config.js';
@@ -14,14 +14,29 @@ const root = dirname(fileURLToPath(import.meta.url));
 const demo = process.argv.includes('--demo');
 const secure = process.argv.includes('--https');
 const port = Number(process.env.PORT || config.port);
-const adminPassword = process.env.ADMIN_PASSWORD || (demo ? 'demo' : randomBytes(6).toString('hex'));
+
+// البيانات خارج مجلد التطبيق، حتى لا تضيع عند تنزيل نسخة جديدة
+const dataDir = process.env.DATA_DIR || join(homedir(), 'saerli-data');
+if (!demo && !existsSync(dataDir)) {
+  if (!process.env.DATA_DIR && existsSync(join(root, 'data'))) cpSync(join(root, 'data'), dataDir, { recursive: true });
+  else mkdirSync(dataDir, { recursive: true });
+}
+
+/** كلمة المرور: من البيئة، أو تُولَّد مرة واحدة وتبقى ثابتة */
+function savedPassword() {
+  const file = join(dataDir, 'admin-password.txt');
+  if (!existsSync(file)) writeFileSync(file, randomBytes(4).toString('hex'), { mode: 0o600 });
+  return readFileSync(file, 'utf8').trim();
+}
+const adminPassword = process.env.ADMIN_PASSWORD || (demo ? 'demo' : savedPassword());
+if (!adminPassword) throw new Error('كلمة مرور الإدارة فارغة. احذف admin-password.txt ثم أعد التشغيل.');
 
 const lanIp = Object.values(networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address;
 const scheme = secure ? 'https' : 'http';
 const publicUrl = process.env.PUBLIC_URL || config.publicUrl || `${scheme}://${lanIp ?? 'localhost'}:${port}/`;
 
 // وضع التجربة لا يكتب على القرص ولا يمس بيانات السوق
-const store = new Store({ ...config, dir: demo ? null : process.env.DATA_DIR || join(root, 'data') });
+const store = new Store({ ...config, dir: demo ? null : dataDir });
 if (demo) {
   const sample = await readPriceFile(readFileSync(join(root, 'sample-products.csv')), { decimals: config.currencyDecimals });
   store.replaceCatalog(sample.products);
@@ -50,12 +65,13 @@ async function certificate() {
 const handler = createHandler({ store, config, adminPassword, demo, publicUrl });
 const server = secure ? https.createServer(await certificate(), handler) : http.createServer(handler);
 server.listen(port, () => {
-  console.log(`\n🛒 سعّرلي — ${config.storeName}${demo ? ' (وضع التجربة)' : ''}`);
+  console.log(`\n🛒 سعّرلي — ${store.settings.storeName ?? config.storeName}${demo ? ' (وضع التجربة)' : ''}`);
   console.log(`   على هذا الجهاز:  ${scheme}://localhost:${port}`);
   if (lanIp) console.log(`   من الهاتف:       ${scheme}://${lanIp}:${port}`);
-  console.log(`   لوحة الإدارة:    ${scheme}://localhost:${port}/admin`);
+  console.log(`   منصة التحكم:     ${scheme}://localhost:${port}/admin`);
   if (demo) console.log(`   باركودات للتجربة: ${scheme}://localhost:${port}/samples`);
-  if (!process.env.ADMIN_PASSWORD) console.log(`   كلمة مرور الإدارة: ${adminPassword}  (اضبط ADMIN_PASSWORD لتثبيتها)`);
+  if (!process.env.ADMIN_PASSWORD) console.log(`   كلمة مرور الإدارة: ${adminPassword}`);
+  if (!demo) console.log(`   مجلد البيانات:   ${dataDir}`);
   console.log(`   المنتجات المسجّلة: ${store.products.size}\n`);
 });
 

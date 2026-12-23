@@ -3,36 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>سعّرلي: إدارة الأسعار</title>
+<title>سعّرلي: منصة التحكم</title>
 <link rel="icon" href="/img/icon-192.png" type="image/png">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/admin.css">
 </head>
-<body class="admin">
-<header class="top"><h1 class="brand"><img src="/img/mark.webp" alt=""><img src="/img/word.webp" alt="سعّرلي"> <small>الإدارة</small></h1><span id="summary"></span></header>
-<main class="wide">
-  <section class="panel">
-    <h2>تحديث الأسعار</h2>
-    <p>ارفع ملف Excel ‏(xlsx) أو CSV من منظومة السوق. الأعمدة المطلوبة: الباركود (أو صورة الباركود)، اسم المنتج، السعر. يحل الملف محل كل الأسعار الحالية.</p>
-    <p>لإبراز منتج في صفحة العروض، أضف عمود «سعر العرض»، أو اكتب «نعم» في عمود «مميز» ليظهر أولًا مع كلمة «إعلان».</p>
-    <form id="import">
-      <input type="file" id="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="ملف الأسعار" required>
-      <button class="btn go">استورد الأسعار</button>
-    </form>
-    <div id="import-result" role="status"></div>
+<body class="admin console">
+<header class="side">
+  <h1 class="brand"><img src="/img/mark.webp" alt=""><img src="/img/word.webp" alt="سعّرلي"></h1>
+  <nav aria-label="أقسام المنصة">
+    <a href="#home">الرئيسية</a>
+    <a href="#products">المنتجات</a>
+    <a href="#import">رفع ملف Excel</a>
+    <a href="#alerts">التنبيهات <span class="count" id="alert-count" hidden></span></a>
+    <a href="#promote">الترويج</a>
+    <a href="#settings">الإعدادات</a>
+  </nav>
+  <a class="visit" href="/" target="_blank" rel="noopener">افتح صفحة المتسوق</a>
+</header>
+
+<main>
+  <section id="page-home" hidden>
+    <h2>الرئيسية</h2>
+    <div class="panel start" id="empty-start" hidden>
+      <h3>ابدأ بإضافة منتجاتك</h3>
+      <p>ارفع ملف Excel فيه أسماء المنتجات وأسعارها وباركوداتها، وبعدها يستطيع المتسوق مسح أي منتج منها ليرى سعره ويضيفه إلى سلته.</p>
+      <a class="btn go" href="#import">ارفع ملف Excel</a> <a class="btn" href="#products" data-new>أضف منتجًا يدويًا</a>
+    </div>
+    <dl class="facts panel" id="facts"></dl>
+    <div class="panel"><h3>عمليات المسح في آخر 7 أيام</h3><ul class="week" id="week"></ul></div>
+    <div class="panel"><h3>الأكثر مسحًا</h3><div id="top"></div></div>
   </section>
-  <section class="panel"><h2>عمليات المسح في آخر 7 أيام</h2><ul class="week" id="week"></ul></section>
-  <section class="panel"><h2>بلاغات اختلاف السعر</h2><div id="reports"></div></section>
-  <div class="columns">
-    <section class="panel"><h2>باركودات غير مسجّلة</h2><div id="missing"></div></section>
-    <section class="panel"><h2>الأكثر مسحًا</h2><div id="top"></div></section>
-  </div>
-  <section class="panel qr">
-    <h2>اجذب المتسوقين إلى سعّرلي</h2>
-    <div id="qr"></div>
-    <p>هذا الرمز يفتح <bdi id="qr-url"></bdi>. اطبع الملصق وعلّقه عند المدخل وعلى عربات التسوق.</p>
-    <a class="btn go" href="/poster">افتح ملصق المدخل</a>
+
+  <section id="page-products" hidden>
+    <div class="page-head"><h2>المنتجات</h2><button class="btn go" id="new-product">أضف منتجًا</button></div>
+    <div class="panel">
+      <input type="search" id="search" placeholder="ابحث بالاسم أو الباركود أو القسم" aria-label="ابحث في المنتجات" autocomplete="off">
+      <p class="status" id="product-count" role="status"></p>
+      <div id="products"></div>
+      <div class="pager" id="pager" hidden><button class="btn" id="prev">السابق</button><span id="page-no"></span><button class="btn" id="next">التالي</button></div>
+    </div>
+  </section>
+
+  <section id="page-import" hidden>
+    <h2>رفع ملف Excel</h2>
+    <div class="panel">
+      <label class="drop" id="drop"><strong>اختر ملف Excel أو اسحبه إلى هنا</strong>
+        <span>‏xlsx أو CSV، بأي ترتيب للأعمدة وأي عناوين</span>
+        <input type="file" id="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      </label>
+      <div id="import-result" role="status"></div>
+    </div>
+    <form class="panel" id="mapping" hidden>
+      <h3>تأكد من الأعمدة</h3>
+      <p id="mapping-note"></p>
+      <div class="fields">
+        <label id="sheet-field">الورقة<select id="sheet"></select></label>
+        <label>صف العناوين<select id="header"></select></label>
+      </div>
+      <div class="scroll" id="preview" tabindex="0" role="group" aria-label="معاينة الملف"></div>
+      <fieldset>
+        <legend>ماذا نفعل بالمنتجات الحالية؟</legend>
+        <label class="choice"><input type="radio" name="mode" value="merge" checked><span><b>أضف وحدّث</b> يضيف الجديد ويحدّث سعر الموجود، ولا يحذف شيئًا</span></label>
+        <label class="choice"><input type="radio" name="mode" value="replace"><span><b>استبدل الكل</b> يحذف المنتجات الحالية ويضع محتوى الملف بدلها</span></label>
+      </fieldset>
+      <p class="error" id="mapping-error" role="alert"></p>
+      <div class="row"><button class="btn go" id="do-import">احفظ المنتجات</button><button class="btn" type="button" id="cancel-import">إلغاء</button></div>
+    </form>
+  </section>
+
+  <section id="page-alerts" hidden>
+    <h2>التنبيهات</h2>
+    <div class="panel"><h3>منتجات مسحها المتسوقون وليس لها سعر</h3><div id="missing"></div></div>
+    <div class="panel"><h3>بلاغات اختلاف السعر</h3><div id="reports"></div></div>
+  </section>
+
+  <section id="page-promote" hidden>
+    <h2>الترويج</h2>
+    <div class="panel qr"><h3>ملصق المدخل</h3><div id="qr"></div>
+      <p>هذا الرمز يفتح <bdi id="qr-url"></bdi>. اطبع الملصق وعلّقه عند المدخل وعلى عربات التسوق.</p>
+      <a class="btn go" href="/poster">افتح ملصق المدخل</a></div>
+    <div class="panel"><h3>العروض والإعلانات</h3>
+      <p>لإظهار منتج في صفحة العروض، عدّله من صفحة المنتجات واكتب سعر العرض. ولإبرازه أولًا مع كلمة «إعلان»، فعّل خيار «منتج مميز».</p>
+      <a class="btn" href="#products">افتح المنتجات</a></div>
+    <div class="panel"><h3>صفحة التعريف بسعّرلي</h3><p>صفحة تعرض التطبيق على أصحاب الأسواق الأخرى. يظهر فيها زر الطلب بعد كتابة رقم واتساب في الإعدادات.</p>
+      <a class="btn" href="/about" target="_blank" rel="noopener">افتح صفحة التعريف</a></div>
+  </section>
+
+  <section id="page-settings" hidden>
+    <h2>الإعدادات</h2>
+    <form class="panel form" id="settings">
+      <label>اسم السوق<input name="storeName" maxlength="60" required></label>
+      <label>اسم العملة<input name="currency" maxlength="20" required></label>
+      <label>رقم واتساب لطلبات أصحاب الأسواق (اختياري)<input name="contactWhatsapp" inputmode="tel" dir="ltr" maxlength="30" placeholder="218910000000"></label>
+      <p class="status" id="settings-status" role="status"></p>
+      <button class="btn go">احفظ الإعدادات</button>
+    </form>
   </section>
 </main>
+
+<dialog id="editor">
+  <form id="product-form">
+    <h2 id="editor-title"></h2>
+    <label>الباركود<input name="barcode" dir="ltr" inputmode="numeric" maxlength="32" autocomplete="off" required></label>
+    <label>اسم المنتج<input name="name" maxlength="200" autocomplete="off" required></label>
+    <div class="pair">
+      <label>السعر<input name="price" dir="ltr" inputmode="decimal" autocomplete="off" required></label>
+      <label>يُباع<select name="unit"><option value="piece">بالقطعة</option><option value="kg">بالكيلو</option></select></label>
+      <label>سعر العرض (اختياري)<input name="offerPrice" dir="ltr" inputmode="decimal" autocomplete="off"></label>
+      <label>آخر يوم للعرض (اختياري)<input name="offerUntil" type="date"></label>
+      <label>القسم (اختياري)<input name="category" maxlength="60" autocomplete="off"></label>
+      <label>الصورة: رابط أو رمز (اختياري)<input name="image" maxlength="500" autocomplete="off"></label>
+    </div>
+    <label class="choice"><input type="checkbox" name="featured"><span><b>منتج مميز</b> يظهر أولًا في العروض مع كلمة «إعلان»</span></label>
+    <p class="error" id="editor-error" role="alert"></p>
+    <div class="row"><button class="btn go">احفظ المنتج</button><button class="btn" type="button" id="editor-cancel">إلغاء</button><button class="btn danger" type="button" id="editor-delete">احذف المنتج</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
 <script type="module" src="/admin.js"></script>
 </body>
 </html>
