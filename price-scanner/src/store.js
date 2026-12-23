@@ -1,0 +1,151 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { checkDigitOk, codeKey, parseScaleCode } from './codes.js';
+
+const MAX_MISSING = 1000;
+const MAX_REPORTS = 500;
+
+const localDate = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** الأسعار والنشاط، في الذاكرة مع نسخة على القرص. dir = null يعني بلا حفظ */
+export class Store {
+  #timer = null;
+
+  constructor({ dir = null, scaleBarcodes = [], currencyDecimals = 2, now = () => new Date() } = {}) {
+    Object.assign(this, { dir, scaleBarcodes, currencyDecimals, now });
+    if (dir) mkdirSync(dir, { recursive: true });
+    const catalog = this.#read('catalog.json') ?? { updatedAt: null, products: [] };
+    if (catalog.decimals !== undefined && catalog.decimals !== currencyDecimals) {
+      throw new Error('تغيّر currencyDecimals بعد استيراد الأسعار. احذف data/catalog.json ثم أعد الاستيراد.');
+    }
+    this.updatedAt = catalog.updatedAt;
+    this.products = new Map(catalog.products.map((p) => [codeKey(p.code), p]));
+    const activity = this.#read('activity.json') ?? { scans: {}, missing: {}, reports: [] };
+    this.scans = new Map(Object.entries(activity.scans));
+    this.missing = new Map(Object.entries(activity.missing));
+    this.reports = activity.reports;
+  }
+
+  #read(name) {
+    if (!this.dir || !existsSync(join(this.dir, name))) return null;
+    return JSON.parse(readFileSync(join(this.dir, name), 'utf8'));
+  }
+
+  #write(name, value) {
+    if (!this.dir) return;
+    const path = join(this.dir, name);
+    writeFileSync(`${path}.tmp`, JSON.stringify(value));
+    renameSync(`${path}.tmp`, path); // استبدال ذري حتى لا يتلف الملف عند انقطاع الكهرباء
+  }
+
+  #touch() {
+    if (!this.dir || this.#timer) return;
+    this.#timer = setTimeout(() => this.flush(), 1000);
+    this.#timer.unref();
+  }
+
+  flush() {
+    clearTimeout(this.#timer);
+    this.#timer = null;
+    this.#write('activity.json', {
+      scans: Object.fromEntries(this.scans),
+      missing: Object.fromEntries(this.missing),
+      reports: this.reports,
+    });
+  }
+
+  replaceCatalog(products) {
+    const updatedAt = this.now().toISOString();
+    this.#write('catalog.json', { updatedAt, decimals: this.currencyDecimals, products });
+    this.updatedAt = updatedAt;
+    this.products = new Map(products.map((p) => [codeKey(p.code), p]));
+    for (const key of this.missing.keys()) if (this.lookup(key)) this.missing.delete(key);
+    this.#touch();
+  }
+
+  /** يعيد المنتج بسعره الحالي، أو null */
+  lookup(code) {
+    const direct = this.products.get(codeKey(code));
+    if (direct) return this.#view(direct, code);
+
+    const scale = parseScaleCode(code, this.scaleBarcodes);
+    const product = scale && this.products.get(codeKey(scale.plu));
+    if (product?.unit !== 'kg' || !scale.value) return null;
+    const view = this.#view(product, code);
+    if (scale.format.type === 'weight') {
+      const total = (p) => Math.round((p * scale.value) / 1000);
+      return { ...view, sold: 'weighed', grams: scale.value, unitPrice: view.price, price: total(view.price), regularPrice: total(view.regularPrice) };
+    }
+    const price = Math.round(scale.value * 10 ** (this.currencyDecimals - (scale.format.decimals ?? this.currencyDecimals)));
+    return { ...view, sold: 'weighed', price, regularPrice: price, offerUntil: undefined };
+  }
+
+  #view(p, code) {
+    const onOffer = p.offerPrice && (!p.offerUntil || localDate(this.now()) <= p.offerUntil);
+    return {
+      code,
+      name: p.name,
+      category: p.category,
+      image: p.image,
+      sold: p.unit === 'kg' ? 'per-kg' : 'piece',
+      price: onOffer ? p.offerPrice : p.price,
+      regularPrice: p.price,
+      offerUntil: onOffer ? p.offerUntil : undefined,
+    };
+  }
+
+  /** بحث من متسوق: يُسجَّل في الإحصاءات */
+  scan(code) {
+    const found = this.lookup(code);
+    if (found) {
+      const direct = this.products.has(codeKey(code));
+      const key = codeKey(direct ? code : parseScaleCode(code, this.scaleBarcodes).plu);
+      this.scans.set(key, (this.scans.get(key) ?? 0) + 1);
+    } else if (checkDigitOk(code)) {
+      // خانة التحقق تستبعد أخطاء الكتابة من قائمة النواقص
+      const key = codeKey(code);
+      if (this.missing.has(key) || this.missing.size < MAX_MISSING) {
+        const m = this.missing.get(key) ?? { code, count: 0 };
+        this.missing.set(key, { ...m, count: m.count + 1, lastAt: this.now().toISOString() });
+      }
+    }
+    this.#touch();
+    return found;
+  }
+
+  addReport(code, shelfPrice) {
+    const product = this.lookup(code);
+    // ملصق يحمل السعر النهائي فقط لا يمكن مقارنته بسعر الرف
+    if (!product || (product.sold === 'weighed' && !product.unitPrice)) return null;
+    // سعر الرف للمنتج الموزون هو سعر الكيلو
+    const report = {
+      id: randomUUID(), code, name: product.sold === 'piece' ? product.name : `${product.name} (للكيلو)`, shelfPrice, systemPrice: product.unitPrice ?? product.price, at: this.now().toISOString(),
+    };
+    this.reports = [report, ...this.reports].slice(0, MAX_REPORTS);
+    this.#touch();
+    return report;
+  }
+
+  resolveReport(id) {
+    const before = this.reports.length;
+    this.reports = this.reports.filter((r) => r.id !== id);
+    this.#touch();
+    return this.reports.length < before;
+  }
+
+  stats() {
+    const byCount = (a, b) => b.count - a.count;
+    return {
+      updatedAt: this.updatedAt,
+      products: this.products.size,
+      top: [...this.scans]
+        .map(([key, count]) => ({ code: this.products.get(key)?.code ?? key, name: this.products.get(key)?.name ?? 'منتج محذوف', count }))
+        .sort(byCount).slice(0, 20),
+      totalScans: [...this.scans.values()].reduce((a, b) => a + b, 0),
+      missing: [...this.missing.values()].sort(byCount).slice(0, 100),
+      reports: this.reports,
+    };
+  }
+}

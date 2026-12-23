@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة الأسعار</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top no-print"><h1>إدارة الأسعار</h1><span id="summary"></span></header>
+<main class="wide">
+  <section class="panel no-print">
+    <h2>تحديث الأسعار</h2>
+    <p>ارفع ملف CSV من منظومة السوق. الأعمدة المطلوبة: الباركود، اسم المنتج، السعر. يحل الملف محل كل الأسعار الحالية.</p>
+    <form id="import" class="row" style="flex-wrap:wrap;margin-top:12px;align-items:center">
+      <input type="file" id="file" accept=".csv,.txt,text/csv" aria-label="ملف الأسعار" required>
+      <button class="btn primary">استورد الأسعار</button>
+    </form>
+    <div id="import-result" role="status"></div>
+  </section>
+  <section class="panel no-print"><h2>بلاغات اختلاف السعر</h2><div id="reports"></div></section>
+  <div class="columns no-print">
+    <section class="panel"><h2>باركودات غير مسجّلة</h2><div id="missing"></div></section>
+    <section class="panel"><h2>الأكثر مسحًا</h2><div id="top"></div></section>
+  </div>
+  <section class="panel qr">
+    <h2>امسح الرمز لمعرفة الأسعار</h2>
+    <div id="qr"></div>
+    <p><bdi id="qr-url"></bdi></p>
+    <button class="btn no-print" id="print">اطبع الرمز</button>
+  </section>
+</main>
+<script type="module" src="/admin.js"></script>
+</body>
+</html>

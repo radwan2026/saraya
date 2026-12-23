@@ -1,0 +1,222 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer';
+import { checkDigitOk, cleanCode, parsePrice } from './codes.js';
+import { decodeText, readProducts } from './csv.js';
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const MODULES = join(ROOT, 'node_modules');
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
+};
+// قائمة صريحة بالملفات المتاحة، فلا مجال لقراءة ملف خارجها
+const FONT = join(MODULES, '@fontsource-variable/readex-pro/files');
+const STATIC = {
+  '/': join(ROOT, 'public/index.html'),
+  '/admin': join(ROOT, 'public/admin.html'),
+  '/samples': join(ROOT, 'public/samples.html'),
+  '/vendor/zxing.js': join(MODULES, 'zxing-wasm/dist/iife/reader/index.js'),
+  '/vendor/zxing_reader.wasm': join(MODULES, 'zxing-wasm/dist/reader/zxing_reader.wasm'),
+  '/vendor/font-arabic.woff2': join(FONT, 'readex-pro-arabic-wght-normal.woff2'),
+  '/vendor/font-latin.woff2': join(FONT, 'readex-pro-latin-wght-normal.woff2'),
+};
+for (const f of ['app.js', 'admin.js', 'samples.js', 'style.css', 'sw.js', 'icon.svg', 'manifest.webmanifest']) {
+  STATIC[`/${f}`] = join(ROOT, 'public', f);
+}
+
+const wasm = await readFile(join(MODULES, 'zxing-wasm/dist/writer/zxing_writer.wasm'));
+prepareZXingModule({ overrides: { wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) } });
+
+/** ينتج SVG قابلًا للتكبير: بدون viewBox يقص المتصفح الرمز بدل تغيير حجمه */
+async function barcodeSvg(text, options) {
+  const { svg } = await writeBarcode(text, options);
+  if (/<svg[^>]*viewBox/.test(svg)) return svg;
+  return svg.replace(/<svg([^>]*?)width="([\d.]+)"([^>]*?)height="([\d.]+)"/, '<svg viewBox="0 0 $2 $4"$1width="$2"$3height="$4"');
+}
+
+class HttpError extends Error {
+  constructor(status, message, extra) {
+    super(message);
+    Object.assign(this, { status, extra });
+  }
+}
+
+async function readBody(req, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new HttpError(413, 'حجم الطلب أكبر من المسموح');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function readJson(req) {
+  try {
+    const v = JSON.parse(await readBody(req, 64 * 1024));
+    if (v && typeof v === 'object') return v;
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+  }
+  throw new HttpError(400, 'طلب غير صالح');
+}
+
+const sha = (s) => createHash('sha256').update(s).digest();
+
+export function createHandler({ store, config, adminPassword, demo = false, publicUrl }) {
+  const expected = sha(adminPassword);
+  const reportHits = new Map();
+
+  function requireAdmin(req, res) {
+    const [, b64 = ''] = (req.headers.authorization ?? '').split(' ');
+    const password = Buffer.from(b64, 'base64').toString().split(':').slice(1).join(':');
+    if (!timingSafeEqual(sha(password), expected)) {
+      res.setHeader('WWW-Authenticate', 'Basic realm="admin", charset="UTF-8"');
+      throw new HttpError(401, 'كلمة المرور مطلوبة');
+    }
+    // المتصفح يرسل كلمة المرور تلقائيًا، وهذه الترويسة تمنع المواقع الأخرى من استغلال ذلك
+    if (req.method !== 'GET' && !req.headers['x-admin']) throw new HttpError(403, 'ترويسة X-Admin ناقصة');
+  }
+
+  function limitReports(req) {
+    const minute = Math.floor(Date.now() / 60000);
+    const ip = req.socket.remoteAddress;
+    if (reportHits.get('minute') !== minute) {
+      reportHits.clear();
+      reportHits.set('minute', minute);
+    }
+    const n = (reportHits.get(ip) ?? 0) + 1;
+    reportHits.set(ip, n);
+    if (n > 30) throw new HttpError(429, 'بلاغات كثيرة، حاول بعد دقيقة');
+  }
+
+  const codeOrFail = (raw) => {
+    const code = cleanCode(raw);
+    if (!code) throw new HttpError(400, 'رقم الباركود غير صالح');
+    return code;
+  };
+
+  async function route(req, res, url) {
+    const path = url.pathname;
+    const is = (method, p) => req.method === method && path === p;
+
+    if (is('GET', '/api/config')) {
+      return { storeName: config.storeName, currency: config.currency, decimals: config.currencyDecimals, updatedAt: store.updatedAt, demo };
+    }
+    if (req.method === 'GET' && path.startsWith('/api/product/')) {
+      let raw;
+      try {
+        raw = decodeURIComponent(path.slice('/api/product/'.length));
+      } catch {
+        throw new HttpError(400, 'رقم الباركود غير صالح');
+      }
+      const code = codeOrFail(raw);
+      const product = store.scan(code);
+      if (!product) throw new HttpError(404, 'المنتج غير موجود', { code, looksValid: checkDigitOk(code) });
+      return { product, updatedAt: store.updatedAt };
+    }
+    if (is('POST', '/api/prices')) {
+      const { codes } = await readJson(req);
+      if (!Array.isArray(codes) || codes.length > 300) throw new HttpError(400, 'طلب غير صالح');
+      return {
+        items: codes.map((raw) => {
+          const code = cleanCode(raw);
+          return code && store.lookup(code);
+        }),
+        updatedAt: store.updatedAt,
+      };
+    }
+    if (is('POST', '/api/reports')) {
+      limitReports(req);
+      const body = await readJson(req);
+      let price;
+      try {
+        price = parsePrice(body.shelfPrice, config.currencyDecimals);
+      } catch (e) {
+        throw new HttpError(400, e.message);
+      }
+      if (!store.addReport(codeOrFail(body.code), price)) throw new HttpError(404, 'المنتج غير موجود');
+      return { ok: true };
+    }
+    if (is('GET', '/api/samples')) {
+      if (!demo) throw new HttpError(404, 'متاح في وضع التجربة فقط');
+      const codes = ['9990000000012', '9990000000029', '9990000000036', '9990000000043', '2000101012504', '9990000009992'];
+      return Promise.all(codes.map(async (code) => ({
+        code,
+        name: store.lookup(code)?.name ?? 'منتج غير مسجّل',
+        svg: await barcodeSvg(code, { format: 'EAN13', scale: 3, addHRT: true }),
+      })));
+    }
+
+    if (path.startsWith('/api/admin/')) {
+      requireAdmin(req, res);
+      if (is('GET', '/api/admin/stats')) return store.stats();
+      if (is('GET', '/api/admin/qr')) return { url: publicUrl, svg: await barcodeSvg(publicUrl, { format: 'QRCode', scale: 8 }) };
+      if (is('POST', '/api/admin/import')) {
+        let result;
+        const body = await readBody(req, 30 * 1024 * 1024);
+        try {
+          result = readProducts(decodeText(body), config.currencyDecimals);
+        } catch (e) {
+          throw new HttpError(400, e.message);
+        }
+        const { products, errors, warnings } = result;
+        const summary = {
+          imported: products.length, errorCount: errors.length, errors: errors.slice(0, 50),
+          warningCount: warnings.length, warnings: warnings.slice(0, 50),
+        };
+        if (!products.length) throw new HttpError(400, 'لا يوجد أي منتج صالح، ولم تتغير الأسعار', summary);
+        // ملف ناقص يمسح أسعار السوق، فنطلب التأكيد عند انخفاض كبير
+        if (products.length < store.products.size / 2 && url.searchParams.get('force') !== '1') {
+          throw new HttpError(409, `الملف فيه ${products.length} منتج فقط، والمسجّل الآن ${store.products.size}`, summary);
+        }
+        store.replaceCatalog(products);
+        return summary;
+      }
+      const m = /^\/api\/admin\/reports\/([\w-]+)\/resolve$/.exec(path);
+      if (m && req.method === 'POST') {
+        if (!store.resolveReport(m[1])) throw new HttpError(404, 'البلاغ غير موجود');
+        return { ok: true };
+      }
+    }
+    throw new HttpError(404, 'غير موجود');
+  }
+
+  return async function handler(req, res) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    try {
+      let url;
+      try {
+        url = new URL(req.url, 'http://x');
+      } catch {
+        throw new HttpError(400, 'رابط غير صالح');
+      }
+      const file = Object.hasOwn(STATIC, url.pathname) && ['GET', 'HEAD'].includes(req.method) && STATIC[url.pathname];
+      if (file) {
+        if (url.pathname === '/admin') requireAdmin(req, res);
+        const data = await readFile(file);
+        res.writeHead(200, {
+          'Content-Type': TYPES[extname(file)],
+          'Cache-Control': url.pathname.startsWith('/vendor/') ? 'public, max-age=86400' : 'no-cache',
+          'Content-Security-Policy':
+            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+        });
+        return res.end(req.method === 'HEAD' ? undefined : data);
+      }
+      const result = await route(req, res, url);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(result));
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : 500;
+      if (status === 500) console.error(e);
+      if (res.headersSent) return res.destroy();
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ error: status === 500 ? 'خطأ في الخادم' : e.message, ...e.extra }));
+    }
+  };
+}

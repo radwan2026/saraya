@@ -1,0 +1,64 @@
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
+import { networkInterfaces } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import config from './config.js';
+import { createHandler } from './src/app.js';
+import { decodeText, readProducts } from './src/csv.js';
+import { Store } from './src/store.js';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const demo = process.argv.includes('--demo');
+const secure = process.argv.includes('--https');
+const port = Number(process.env.PORT || config.port);
+const adminPassword = process.env.ADMIN_PASSWORD || (demo ? 'demo' : randomBytes(6).toString('hex'));
+
+const lanIp = Object.values(networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address;
+const scheme = secure ? 'https' : 'http';
+const publicUrl = process.env.PUBLIC_URL || config.publicUrl || `${scheme}://${lanIp ?? 'localhost'}:${port}/`;
+
+// وضع التجربة لا يكتب على القرص ولا يمس بيانات السوق
+const store = new Store({ ...config, dir: demo ? null : process.env.DATA_DIR || join(root, 'data') });
+if (demo) store.replaceCatalog(readProducts(decodeText(readFileSync(join(root, 'sample-products.csv'))), config.currencyDecimals).products);
+
+async function certificate() {
+  const dir = join(root, '.cert');
+  const file = join(dir, `${lanIp ?? 'localhost'}.json`);
+  if (existsSync(file)) {
+    const saved = JSON.parse(readFileSync(file, 'utf8'));
+    if (new Date(saved.expires) > new Date()) return saved;
+  }
+  const { generate } = await import('selfsigned');
+  const expires = new Date(Date.now() + 90 * 864e5);
+  const altNames = [{ type: 2, value: 'localhost' }, { type: 7, ip: '127.0.0.1' }];
+  if (lanIp) altNames.push({ type: 7, ip: lanIp });
+  const pems = await generate([{ name: 'commonName', value: 'price-scanner' }], {
+    algorithm: 'sha256', notAfterDate: expires, extensions: [{ name: 'subjectAltName', altNames }],
+  });
+  const result = { key: pems.private, cert: pems.cert, expires };
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, JSON.stringify(result), { mode: 0o600 });
+  return result;
+}
+
+const handler = createHandler({ store, config, adminPassword, demo, publicUrl });
+const server = secure ? https.createServer(await certificate(), handler) : http.createServer(handler);
+server.listen(port, () => {
+  console.log(`\n🛒 ${config.storeName} — ماسح الأسعار${demo ? ' (وضع التجربة)' : ''}`);
+  console.log(`   على هذا الجهاز:  ${scheme}://localhost:${port}`);
+  if (lanIp) console.log(`   من الهاتف:       ${scheme}://${lanIp}:${port}`);
+  console.log(`   لوحة الإدارة:    ${scheme}://localhost:${port}/admin`);
+  if (demo) console.log(`   باركودات للتجربة: ${scheme}://localhost:${port}/samples`);
+  if (!process.env.ADMIN_PASSWORD) console.log(`   كلمة مرور الإدارة: ${adminPassword}  (اضبط ADMIN_PASSWORD لتثبيتها)`);
+  console.log(`   المنتجات المسجّلة: ${store.products.size}\n`);
+});
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    store.flush();
+    process.exit(0);
+  });
+}
