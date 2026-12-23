@@ -10,20 +10,27 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const MODULES = join(ROOT, 'node_modules');
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
+  '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
 };
 // قائمة صريحة بالملفات المتاحة، فلا مجال لقراءة ملف خارجها
 const FONT = join(MODULES, '@fontsource-variable/readex-pro/files');
+const DISPLAY = join(MODULES, '@fontsource-variable/alexandria/files');
 const STATIC = {
   '/': join(ROOT, 'public/index.html'),
   '/admin': join(ROOT, 'public/admin.html'),
   '/samples': join(ROOT, 'public/samples.html'),
+  '/about': join(ROOT, 'public/about.html'),
+  '/poster': join(ROOT, 'public/poster.html'),
+  '/vendor/display-arabic.woff2': join(DISPLAY, 'alexandria-arabic-wght-normal.woff2'),
+  '/vendor/display-latin.woff2': join(DISPLAY, 'alexandria-latin-wght-normal.woff2'),
   '/vendor/zxing.js': join(MODULES, 'zxing-wasm/dist/iife/reader/index.js'),
   '/vendor/zxing_reader.wasm': join(MODULES, 'zxing-wasm/dist/reader/zxing_reader.wasm'),
   '/vendor/font-arabic.woff2': join(FONT, 'readex-pro-arabic-wght-normal.woff2'),
   '/vendor/font-latin.woff2': join(FONT, 'readex-pro-latin-wght-normal.woff2'),
 };
-for (const f of ['app.js', 'admin.js', 'samples.js', 'style.css', 'sw.js', 'icon.svg', 'manifest.webmanifest']) {
+for (const f of ['app.js', 'admin.js', 'samples.js', 'about.js', 'poster.js', 'style.css', 'about.css', 'sw.js', 'manifest.webmanifest',
+  'img/logo.webp', 'img/mark.webp', 'img/word.webp', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png',
+  'img/screen-price.webp', 'img/screen-offers.webp', 'img/screen-cart.webp']) {
   STATIC[`/${f}`] = join(ROOT, 'public', f);
 }
 
@@ -105,7 +112,7 @@ export function createHandler({ store, config, adminPassword, demo = false, publ
     const is = (method, p) => req.method === method && path === p;
 
     if (is('GET', '/api/config')) {
-      return { storeName: config.storeName, currency: config.currency, decimals: config.currencyDecimals, updatedAt: store.updatedAt, demo };
+      return { storeName: config.storeName, currency: config.currency, decimals: config.currencyDecimals, updatedAt: store.updatedAt, demo, contactWhatsapp: config.contactWhatsapp || null };
     }
     if (req.method === 'GET' && path.startsWith('/api/product/')) {
       let raw;
@@ -117,8 +124,10 @@ export function createHandler({ store, config, adminPassword, demo = false, publ
       const code = codeOrFail(raw);
       const product = store.scan(code);
       if (!product) throw new HttpError(404, 'المنتج غير موجود', { code, looksValid: checkDigitOk(code) });
-      return { product, updatedAt: store.updatedAt };
+      const related = product.category ? store.offers({ category: product.category, except: code, limit: 3 }) : [];
+      return { product, related, updatedAt: store.updatedAt };
     }
+    if (is('GET', '/api/offers')) return { items: store.offers(), updatedAt: store.updatedAt };
     if (is('POST', '/api/prices')) {
       const { codes } = await readJson(req);
       if (!Array.isArray(codes) || codes.length > 300) throw new HttpError(400, 'طلب غير صالح');
@@ -198,7 +207,7 @@ export function createHandler({ store, config, adminPassword, demo = false, publ
       }
       const file = Object.hasOwn(STATIC, url.pathname) && ['GET', 'HEAD'].includes(req.method) && STATIC[url.pathname];
       if (file) {
-        if (url.pathname === '/admin') requireAdmin(req, res);
+        if (['/admin', '/poster'].includes(url.pathname)) requireAdmin(req, res);
         const data = await readFile(file);
         res.writeHead(200, {
           'Content-Type': TYPES[extname(file)],

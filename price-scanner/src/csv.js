@@ -10,8 +10,10 @@ const HEADERS = {
   unit: ['unit', 'الوحدة'],
   category: ['category', 'القسم', 'التصنيف'],
   image: ['image', 'الصورة'],
+  featured: ['featured', 'مميز', 'إعلان'],
 };
 const CURRENCIES = ['دينار', 'دينار ليبي', 'د.ل', 'د.ل.', 'lyd'];
+const YES = ['نعم', 'yes', '1', 'true'];
 const KG = ['kg', 'كجم', 'كغ', 'كغم', 'كيلو', 'كيلوغرام', 'كيلوجرام'];
 
 /** يفك ترميز الملف: UTF-8 أو UTF-16 أو Windows-1256 (الشائع في برامج المحاسبة العربية) */
@@ -112,6 +114,7 @@ export async function readRows([header, ...rows], { decimals, currency, readPict
       const product = { code, name, price, unit: KG.includes(get('unit').toLowerCase()) ? 'kg' : 'piece' };
       if (get('category')) product.category = get('category');
       if (get('image')) product.image = get('image');
+      if (YES.includes(latinDigits(get('featured')).toLowerCase())) product.featured = true;
       if (get('offerPrice')) {
         const offer = parsePrice(stripCurrency(get('offerPrice'), currency), decimals);
         if (offer > 0 && offer < price) {

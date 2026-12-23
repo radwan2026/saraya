@@ -29,7 +29,15 @@ function table(target, heads, rows, empty) {
 async function refresh() {
   const s = await api('stats');
   $('summary').textContent = s.updatedAt
-    ? `${s.products} منتج، آخر تحديث ${when(s.updatedAt)}، ${s.totalScans} عملية مسح` : 'لم تُستورد الأسعار بعد';
+    ? `${s.products} منتج، ${s.offers} في صفحة العروض، آخر تحديث ${when(s.updatedAt)}` : 'لم تُستورد الأسعار بعد';
+  const max = Math.max(1, ...s.week.map((d) => d.count));
+  $('week').replaceChildren(...s.week.map((d) => {
+    const li = document.createElement('li'), box = document.createElement('div'), bar = document.createElement('i');
+    bar.style.height = `${(d.count / max) * 65}px`;
+    box.append(String(d.count), bar);
+    li.append(box, new Date(`${d.date}T12:00`).toLocaleDateString('ar', { weekday: 'long' }));
+    return li;
+  }));
   table($('missing'), ['الباركود', 'مرات المسح', 'آخر مرة'], s.missing.map((m) => [m.code, String(m.count), when(m.lastAt)]),
     'كل ما مسحه المتسوقون له سعر.');
   table($('top'), ['المنتج', 'مرات المسح'], s.top.map((p) => [p.name, String(p.count)]), 'لم يمسح أحد منتجًا بعد.');
@@ -68,7 +76,6 @@ $('import').onsubmit = async (e) => {
     else fail(err);
   }
 };
-$('print').onclick = () => print();
 
 await refresh();
 const qr = await api('qr');

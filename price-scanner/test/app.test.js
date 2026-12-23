@@ -166,3 +166,23 @@ test('الإدارة محمية، والاستيراد لا يمسح الأسع�
   assert.equal(store.lookup('9990000000012').price, 700);
   assert.match((await (await fetch(`${base}/api/admin/qr`, { headers: auth })).json()).svg, /<svg[^>]*viewBox/);
 });
+
+test('العروض: السارية فقط، والإعلان أولًا', async () => {
+  const s = new Store({ now: () => new Date(2026, 11, 20) });
+  s.replaceCatalog((await read(`الباركود,الاسم,السعر,سعر العرض,نهاية العرض,القسم,مميز
+1,أ,10,9,,ق,
+2,ب,10,5,,ق,
+3,ج,10,5,2026-12-19,ق,
+4,د,10,,,ق,نعم
+5,هـ,10,,,ق,لا
+6,و,10,1,,غ,`)).products);
+  assert.deepEqual(s.offers().map((p) => p.code), ['4', '6', '2', '1']);
+  assert.deepEqual(s.offers({ category: 'ق', except: '2' }).map((p) => p.code), ['4', '1']);
+  s.scan('1');
+  assert.deepEqual(s.stats().week.at(-1), { date: '2026-12-20', count: 1 });
+});
+
+test('الصفحات العامة متاحة والملصق للإدارة فقط', async () => {
+  for (const p of ['/', '/about', '/img/logo.webp', '/vendor/display-arabic.woff2', '/api/offers']) assert.equal((await fetch(base + p)).status, 200, p);
+  assert.equal((await fetch(`${base}/poster`)).status, 401);
+});

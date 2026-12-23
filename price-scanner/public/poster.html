@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سعّرلي: ملصق المدخل</title>
+<link rel="icon" href="/img/icon-192.png" type="image/png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="admin">
+<div class="poster-tools no-print">
+  <p class="warning" id="warning" hidden>هذا الرمز يعمل على شبكتك الحالية فقط. لا تعلّق الملصق في السوق قبل وضع التطبيق على عنوان إنترنت دائم.</p>
+  <button class="btn go" id="print">اطبع الملصق (A4)</button>
+</div>
+<article class="poster">
+  <img class="logo" src="/img/logo.webp" alt="سعّرلي">
+  <h1>اعرف السعر قبل الكاشير</h1>
+  <div class="poster-panel">
+    <div class="code" id="qr"></div>
+    <ol>
+      <li><b>1</b>افتح كاميرا هاتفك وامسح الرمز</li>
+      <li><b>2</b>اضغط «امسح منتجًا» ووجّهها إلى الباركود</li>
+      <li><b>3</b>شاهد السعر واحسب سلتك</li>
+    </ol>
+    <footer>مجانًا ودون تثبيت، في <span id="store"></span></footer>
+  </div>
+</article>
+<script type="module" src="/poster.js"></script>
+</body>
+</html>

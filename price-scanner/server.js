@@ -50,7 +50,7 @@ async function certificate() {
 const handler = createHandler({ store, config, adminPassword, demo, publicUrl });
 const server = secure ? https.createServer(await certificate(), handler) : http.createServer(handler);
 server.listen(port, () => {
-  console.log(`\n🛒 ${config.storeName} — ماسح الأسعار${demo ? ' (وضع التجربة)' : ''}`);
+  console.log(`\n🛒 سعّرلي — ${config.storeName}${demo ? ' (وضع التجربة)' : ''}`);
   console.log(`   على هذا الجهاز:  ${scheme}://localhost:${port}`);
   if (lanIp) console.log(`   من الهاتف:       ${scheme}://${lanIp}:${port}`);
   console.log(`   لوحة الإدارة:    ${scheme}://localhost:${port}/admin`);

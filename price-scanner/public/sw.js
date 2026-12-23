@@ -1,6 +1,6 @@
 // يحفظ ملفات الواجهة لتفتح دون إنترنت. الأسعار لا تُحفظ هنا أبدًا.
-const CACHE = 'shell-v1';
-const SHELL = ['/', '/app.js', '/style.css', '/icon.svg', '/vendor/zxing.js', '/vendor/zxing_reader.wasm', '/vendor/font-arabic.woff2', '/vendor/font-latin.woff2'];
+const CACHE = 'shell-v2';
+const SHELL = ['/', '/app.js', '/style.css', '/img/mark.webp', '/img/word.webp', '/vendor/zxing.js', '/vendor/zxing_reader.wasm', '/vendor/font-arabic.woff2', '/vendor/font-latin.woff2', '/vendor/display-arabic.woff2', '/vendor/display-latin.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

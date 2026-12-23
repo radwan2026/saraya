@@ -3,62 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12372f">
-<title>كم سعره؟</title>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="امسح باركود المنتج واعرف سعره قبل أن تصل إلى الكاشير.">
+<title>سعّرلي</title>
+<link rel="icon" href="/img/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="app">
 <header class="top">
-  <h1>كم سعره؟</h1>
+  <h1 class="brand"><img src="/img/mark.webp" alt="" width="58" height="42"><img src="/img/word.webp" alt="سعّرلي" width="88" height="29"></h1>
   <span id="store"></span>
 </header>
 
 <main id="view-scan">
-  <section class="camera" id="camera">
+  <section class="scanner" id="camera">
     <video id="video" playsinline muted hidden></video>
-    <div class="frame" aria-hidden="true"></div>
-    <div class="camera-idle" id="camera-idle">
-      <button class="btn primary big" id="start-camera">شغّل الكاميرا</button>
-      <p id="camera-message">وجّه الكاميرا إلى باركود المنتج</p>
-      <label class="btn on-dark" id="photo-label">صوّر الباركود
+    <div class="frame" aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+      <svg class="bars" viewBox="0 0 190 80" preserveAspectRatio="none"><path d="M0 0h6v80H0zM12 0h3v80h-3zM21 0h10v80H21zM36 0h3v80h-3zM45 0h6v80h-6zM57 0h13v80H57zM75 0h3v80h-3zM84 0h6v80h-6zM95 0h3v80h-3zM104 0h12v80h-12zM121 0h4v80h-4zM131 0h7v80h-7zM143 0h3v80h-3zM151 0h11v80h-11zM168 0h3v80h-3zM176 0h4v80h-4zM185 0h5v80h-5z"/></svg>
+      <b class="beam"></b>
+    </div>
+    <div class="scanner-idle" id="camera-idle">
+      <p id="camera-message">وجّه الكاميرا إلى الباركود، وخذ السعر فورًا</p>
+      <button class="btn go big" id="start-camera">امسح منتجًا</button>
+      <label class="photo" id="photo-label">أو التقط صورة للباركود
         <input type="file" id="photo" accept="image/*" capture="environment">
       </label>
     </div>
-    <button class="btn on-dark stop" id="stop-camera" hidden>إيقاف الكاميرا</button>
+    <div class="scanner-tools" id="camera-tools" hidden>
+      <button class="btn glass" id="torch" aria-pressed="false" hidden>الإضاءة</button>
+      <button class="btn glass" id="stop-camera">إيقاف الكاميرا</button>
+    </div>
   </section>
 
+  <section id="result" aria-live="polite"></section>
+
   <form class="manual" id="manual">
-    <label for="code">أو اكتب رقم الباركود</label>
+    <label for="code">الباركود لا يُقرأ؟ اكتب رقمه</label>
     <div class="row">
       <input id="code" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="32" required>
       <button class="btn">اعرض السعر</button>
     </div>
   </form>
 
-  <section id="result" aria-live="polite"></section>
+  <section id="home-offers" hidden>
+    <div class="section-head"><h2>عروض السوق الآن</h2><button class="link" data-go="offers">كل العروض</button></div>
+    <div class="rail" id="rail" tabindex="0" role="group" aria-label="عروض السوق"></div>
+  </section>
+</main>
+
+<main id="view-offers" hidden>
+  <div class="section-head"><h2>عروض السوق</h2></div>
+  <div class="chips" id="chips"></div>
+  <div class="offers" id="offers"></div>
 </main>
 
 <main id="view-cart" hidden>
+  <div class="section-head"><h2>سلتي</h2><button class="link" id="clear" hidden>إفراغ السلة</button></div>
   <form class="budget-form" id="budget-form">
-    <label for="budget">ميزانيتك لهذه الجولة</label>
+    <label for="budget">كم تريد أن تصرف اليوم؟</label>
     <div class="row">
       <input id="budget" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0">
-      <button class="btn">حفظ</button>
+      <button class="btn">حدّد الميزانية</button>
     </div>
     <p class="error" id="budget-error" role="alert"></p>
   </form>
   <p class="note" id="cart-note" role="status"></p>
   <ul class="cart" id="cart"></ul>
-  <button class="btn quiet" id="clear" hidden>إفراغ السلة</button>
 </main>
 
 <footer class="bottom">
   <div class="total" id="total" aria-live="polite"></div>
-  <nav>
-    <button data-view="scan" aria-current="page">مسح</button>
-    <button data-view="cart">السلة <span id="cart-count"></span></button>
+  <nav aria-label="التنقل">
+    <button data-view="offers"><svg viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.6"/></svg>العروض</button>
+    <button data-view="scan" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M6 12h12"/></svg>المسح</button>
+    <button data-view="cart"><svg viewBox="0 0 24 24"><path d="M2 4h3l3 11h10l3-8H6.500"/><circle cx="9" cy="19.500" r="1.500"/><circle cx="17" cy="19.500" r="1.500"/></svg>السلة <span id="cart-count"></span></button>
   </nav>
 </footer>
 
@@ -70,7 +91,7 @@
     <input id="shelf-price" inputmode="decimal" autocomplete="off" dir="ltr" required>
     <p class="error" id="report-error" role="alert"></p>
     <div class="row">
-      <button class="btn primary" value="send">أرسل البلاغ</button>
+      <button class="btn go" value="send">أرسل البلاغ</button>
       <button class="btn" value="cancel" type="button" id="report-cancel">إلغاء</button>
     </div>
   </form>

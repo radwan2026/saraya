@@ -3,32 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>إدارة الأسعار</title>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>سعّرلي: إدارة الأسعار</title>
+<link rel="icon" href="/img/icon-192.png" type="image/png">
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-<header class="top no-print"><h1>إدارة الأسعار</h1><span id="summary"></span></header>
+<body class="admin">
+<header class="top"><h1 class="brand"><img src="/img/mark.webp" alt=""><img src="/img/word.webp" alt="سعّرلي"> <small>الإدارة</small></h1><span id="summary"></span></header>
 <main class="wide">
-  <section class="panel no-print">
+  <section class="panel">
     <h2>تحديث الأسعار</h2>
     <p>ارفع ملف Excel ‏(xlsx) أو CSV من منظومة السوق. الأعمدة المطلوبة: الباركود (أو صورة الباركود)، اسم المنتج، السعر. يحل الملف محل كل الأسعار الحالية.</p>
-    <form id="import" class="row" style="flex-wrap:wrap;margin-top:12px;align-items:center">
+    <p>لإبراز منتج في صفحة العروض، أضف عمود «سعر العرض»، أو اكتب «نعم» في عمود «مميز» ليظهر أولًا مع كلمة «إعلان».</p>
+    <form id="import">
       <input type="file" id="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="ملف الأسعار" required>
-      <button class="btn primary">استورد الأسعار</button>
+      <button class="btn go">استورد الأسعار</button>
     </form>
     <div id="import-result" role="status"></div>
   </section>
-  <section class="panel no-print"><h2>بلاغات اختلاف السعر</h2><div id="reports"></div></section>
-  <div class="columns no-print">
+  <section class="panel"><h2>عمليات المسح في آخر 7 أيام</h2><ul class="week" id="week"></ul></section>
+  <section class="panel"><h2>بلاغات اختلاف السعر</h2><div id="reports"></div></section>
+  <div class="columns">
     <section class="panel"><h2>باركودات غير مسجّلة</h2><div id="missing"></div></section>
     <section class="panel"><h2>الأكثر مسحًا</h2><div id="top"></div></section>
   </div>
   <section class="panel qr">
-    <h2>امسح الرمز لمعرفة الأسعار</h2>
+    <h2>اجذب المتسوقين إلى سعّرلي</h2>
     <div id="qr"></div>
-    <p><bdi id="qr-url"></bdi></p>
-    <button class="btn no-print" id="print">اطبع الرمز</button>
+    <p>هذا الرمز يفتح <bdi id="qr-url"></bdi>. اطبع الملصق وعلّقه عند المدخل وعلى عربات التسوق.</p>
+    <a class="btn go" href="/poster">افتح ملصق المدخل</a>
   </section>
 </main>
 <script type="module" src="/admin.js"></script>

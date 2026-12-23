@@ -23,6 +23,7 @@ export class Store {
     this.updatedAt = catalog.updatedAt;
     this.products = new Map(catalog.products.map((p) => [codeKey(p.code), p]));
     const activity = this.#read('activity.json') ?? { scans: {}, missing: {}, reports: [] };
+    this.daily = new Map(Object.entries(activity.daily ?? {})); // عدد عمليات المسح لكل يوم
     this.scans = new Map(Object.entries(activity.scans));
     this.missing = new Map(Object.entries(activity.missing));
     this.reports = activity.reports;
@@ -53,6 +54,7 @@ export class Store {
       scans: Object.fromEntries(this.scans),
       missing: Object.fromEntries(this.missing),
       reports: this.reports,
+      daily: Object.fromEntries(this.daily),
     });
   }
 
@@ -89,6 +91,7 @@ export class Store {
       name: p.name,
       category: p.category,
       image: p.image,
+      featured: p.featured,
       sold: p.unit === 'kg' ? 'per-kg' : 'piece',
       price: onOffer ? p.offerPrice : p.price,
       regularPrice: p.price,
@@ -103,6 +106,9 @@ export class Store {
       const direct = this.products.has(codeKey(code));
       const key = codeKey(direct ? code : parseScaleCode(code, this.scaleBarcodes).plu);
       this.scans.set(key, (this.scans.get(key) ?? 0) + 1);
+      const day = localDate(this.now());
+      this.daily.set(day, (this.daily.get(day) ?? 0) + 1);
+      if (this.daily.size > 60) this.daily.delete([...this.daily.keys()].sort()[0]);
     } else if (checkDigitOk(code)) {
       // خانة التحقق تستبعد أخطاء الكتابة من قائمة النواقص
       const key = codeKey(code);
@@ -113,6 +119,28 @@ export class Store {
     }
     this.#touch();
     return found;
+  }
+
+  /** العروض السارية: الإعلانات أولًا، ثم الأعلى خصمًا */
+  offers({ category, except, limit = 60 } = {}) {
+    const discount = (p) => 1 - p.price / p.regularPrice;
+    const list = [];
+    for (const p of this.products.values()) {
+      if (!p.offerPrice && !p.featured) continue;
+      if ((category && p.category !== category) || (except && codeKey(p.code) === codeKey(except))) continue;
+      const view = this.#view(p, p.code);
+      if (view.featured || view.price < view.regularPrice) list.push(view);
+    }
+    return list.sort((a, b) => Boolean(b.featured) - Boolean(a.featured) || discount(b) - discount(a)).slice(0, limit);
+  }
+
+  #lastDays(count) {
+    return Array.from({ length: count }, (_, i) => {
+      const d = this.now();
+      d.setDate(d.getDate() - (count - 1 - i));
+      const date = localDate(d);
+      return { date, count: this.daily.get(date) ?? 0 };
+    });
   }
 
   addReport(code, shelfPrice) {
@@ -140,6 +168,8 @@ export class Store {
     return {
       updatedAt: this.updatedAt,
       products: this.products.size,
+      offers: this.offers({ limit: Infinity }).length,
+      week: this.#lastDays(7),
       top: [...this.scans]
         .map(([key, count]) => ({ code: this.products.get(key)?.code ?? key, name: this.products.get(key)?.name ?? 'منتج محذوف', count }))
         .sort(byCount).slice(0, 20),

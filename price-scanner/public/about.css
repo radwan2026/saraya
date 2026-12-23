@@ -1,0 +1,31 @@
+.about .top, .about section { padding-inline: max(20px, calc((100% - 1060px) / 2)); }
+.about h2 { font-size: clamp(27px, 4vw, 38px); font-weight: 800; color: var(--navy); }
+.hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: end; background: radial-gradient(90% 120% at 15% 20%, var(--navy-lit), var(--navy) 55%, var(--navy-deep)); color: #fff; overflow: hidden; }
+.pitch { padding: 72px 0; align-self: center; }
+.pitch h1 { font-size: clamp(32px, 5vw, 54px); font-weight: 800; text-wrap: balance; }
+.pitch p { font-size: 18px; line-height: 1.8; color: #d9e7f4; margin: 20px 0 28px; max-width: 52ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero .shot { height: 520px; width: auto; max-width: 100%; object-fit: cover; object-position: top; margin: 48px auto 0; border: 8px solid var(--navy-deep); border-bottom: 0; border-radius: 40px 40px 0 0; display: block; }
+.gain { padding-block: 72px; }
+.gain dl { margin: 24px 0 0; }
+.gain dl div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 40px; padding: 22px 0; border-top: 1.5px solid var(--line); }
+.gain dt { font: 700 20px/1.5 var(--display); }
+.gain dd { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.75; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; background: var(--mist); padding-block: 56px 0; text-align: center; }
+.shots figure { margin: 0; display: flex; flex-direction: column; gap: 22px; }
+.shots figcaption { order: -1; font: 700 19px/1.5 var(--display); color: var(--navy); }
+.shots img { width: min(100%, 300px); height: 430px; object-fit: cover; object-position: top; margin: auto auto 0; border: 8px solid var(--navy); border-bottom: 0; border-radius: 36px 36px 0 0; }
+.shots figure:last-child img { object-position: bottom; }
+.start { padding-block: 72px; }
+.start ol { counter-reset: s; list-style: none; padding: 0; margin: 28px 0 36px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.start li { counter-increment: s; }
+.start li::before { content: counter(s); font: 800 46px/1.2 var(--display); color: var(--green); }
+.start h3 { font-size: 20px; }
+.start li p { color: var(--muted); }
+@media (max-width: 760px) {
+  .hero, .gain dl div, .start ol { grid-template-columns: 1fr; }
+  .hero { gap: 0; }
+  .pitch { padding: 44px 0 0; }
+  .hero .shot { height: 400px; margin-top: 36px; }
+  .shots { grid-template-columns: 1fr; gap: 48px; }
+}
