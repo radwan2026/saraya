@@ -1,7 +1,7 @@
 import { checkDigitOk, cleanCode, codeKey, latinDigits, parsePrice } from './codes.js';
 
 const HEADERS = {
-  barcode: ['barcode', 'bar code', 'code', 'ean', 'ean13', 'upc', 'gtin', 'الباركود', 'باركود', 'رقم الباركود', 'كود الصنف', 'رقم الصنف'],
+  barcode: ['barcode', 'bar code', 'code', 'ean', 'ean13', 'upc', 'gtin', 'الباركود', 'باركود', 'رقم الباركود', 'كود الصنف', 'كود المنتج', 'رقم المنتج', 'رمز المنتج', 'الكود', 'كود', 'رقم الصنف'],
   barcodeImage: ['صورة الباركود', 'صورة باركود'],
   name: ['name', 'product', 'product name', 'item', 'item name', 'description', 'الاسم', 'اسم', 'اسم الصنف', 'الصنف', 'اسم المنتج', 'المنتج', 'اسم المادة', 'البيان'],
   price: ['price', 'selling price', 'sale price', 'retail price', 'unit price', 'السعر', 'سعر البيع', 'سعر', 'سعر المنتج', 'سعر القطعة', 'سعر التجزئة', 'سعر المستهلك'],

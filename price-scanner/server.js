@@ -6,8 +6,9 @@ import { homedir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from './config.js';
-import { createHandler } from './src/app.js';
 import { readPriceFile } from './src/import.js';
+import { createPlatform } from './src/platform.js';
+import { Shops } from './src/shops.js';
 import { Store } from './src/store.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -73,7 +74,8 @@ async function certificate() {
   return result;
 }
 
-const handler = createHandler({ store, config, adminPassword, demo, publicUrl, hosted });
+const shops = new Shops({ dir: demo ? null : dataDir });
+const handler = createPlatform({ store, shops, config, adminPassword, demo, publicUrl, hosted });
 const server = secure ? https.createServer(await certificate(), handler) : http.createServer(handler);
 server.listen(port, () => {
   if (hosted) return console.log(`سعّرلي يعمل. المنتجات: ${store.products.size}، مجلد البيانات: ${dataDir}`);
@@ -81,6 +83,7 @@ server.listen(port, () => {
   console.log(`   على هذا الجهاز:  ${scheme}://localhost:${port}`);
   console.log(`   من الهاتف:       ${lanIp ? `${scheme}://${lanIp}:${port}` : 'الحاسوب غير متصل بشبكة. صِله بشبكة الهاتف ثم افتح صفحة الترويج'}`);
   console.log(`   منصة التحكم:     ${scheme}://localhost:${port}/admin`);
+  console.log(`   المحلات المشتركة: ${scheme}://localhost:${port}/platform`);
   if (demo) console.log(`   باركودات للتجربة: ${scheme}://localhost:${port}/samples`);
   if (!process.env.ADMIN_PASSWORD) console.log(`   كلمة مرور الإدارة: ${adminPassword}`);
   if (!demo) console.log(`   مجلد البيانات:   ${dataDir}`);
@@ -90,6 +93,7 @@ server.listen(port, () => {
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
     store.flush();
+    handler.flush();
     process.exit(0);
   });
 }

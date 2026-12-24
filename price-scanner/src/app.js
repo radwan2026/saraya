@@ -1,19 +1,16 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, extname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer';
 import { checkDigitOk, cleanCode, latinDigits, parsePrice } from './codes.js';
 import { buildProduct, FIELDS } from './csv.js';
+import { clientIp, HttpError, limiter, readBody, readJson, sendFile, sendJson, wrap } from './http.js';
 import { previewFile, readPriceFile } from './import.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const MODULES = join(ROOT, 'node_modules');
-const TYPES = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
-};
+export const PUBLIC = join(ROOT, 'public');
 // قائمة صريحة بالملفات المتاحة، فلا مجال لقراءة ملف خارجها
 const FONT = join(MODULES, '@fontsource-variable/readex-pro/files');
 const DISPLAY = join(MODULES, '@fontsource-variable/alexandria/files');
@@ -30,7 +27,7 @@ const STATIC = {
   '/vendor/font-arabic.woff2': join(FONT, 'readex-pro-arabic-wght-normal.woff2'),
   '/vendor/font-latin.woff2': join(FONT, 'readex-pro-latin-wght-normal.woff2'),
 };
-for (const f of ['app.js', 'admin.js', 'samples.js', 'about.js', 'poster.js', 'style.css', 'about.css', 'admin.css', 'sw.js', 'manifest.webmanifest',
+for (const f of ['app.js', 'admin.js', 'samples.js', 'about.js', 'poster.js', 'login.js', 'platform.js', 'style.css', 'about.css', 'admin.css', 'sw.js', 'manifest.webmanifest',
   'img/logo.webp', 'img/mark.webp', 'img/word.webp', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png',
   'img/screen-price.webp', 'img/screen-offers.webp', 'img/screen-cart.webp', 'img/screen-admin.webp',
   'img/shopper.webp', 'img/fly-can.webp', 'img/fly-juice.webp', 'img/fly-pepper.webp', 'img/fly-chips.webp', 'img/fly-apple.webp',
@@ -52,67 +49,18 @@ async function barcodeSvg(text, options) {
   return svg.replace(/<svg([^>]*?)width="([\d.]+)"([^>]*?)height="([\d.]+)"/, '<svg viewBox="0 0 $2 $4"$1width="$2"$3height="$4"');
 }
 
-class HttpError extends Error {
-  constructor(status, message, extra) {
-    super(message);
-    Object.assign(this, { status, extra });
-  }
-}
+const PAGES = ['/', '/admin', '/poster'];
 
-async function readBody(req, limit) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > limit) throw new HttpError(413, 'حجم الطلب أكبر من المسموح');
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
-
-async function readJson(req) {
-  try {
-    const v = JSON.parse(await readBody(req, 64 * 1024));
-    if (v && typeof v === 'object') return v;
-  } catch (e) {
-    if (e instanceof HttpError) throw e;
-  }
-  throw new HttpError(400, 'طلب غير صالح');
-}
-
-const sha = (s) => createHash('sha256').update(s).digest();
-
-export function createHandler({ store, config: base, adminPassword, demo = false, publicUrl, hosted = false }) {
+/**
+ * خادم محل واحد ببياناته. requireAdmin يرمي خطأً إن لم يكن الطلب من إدارته.
+ * shop: للمحل المشترك فقط، وفيه حالة اشتراكه
+ */
+export function createHandler({ store, config: base, requireAdmin, demo = false, publicUrl, hosted = false, shop = null }) {
   // إعدادات المنصة تتقدّم على config.js
   const getConfig = () => ({ ...base, ...store.settings });
   let config = getConfig();
-  const expected = sha(adminPassword);
-  const reportHits = new Map();
-
-  async function requireAdmin(req, res) {
-    const [, b64 = ''] = (req.headers.authorization ?? '').split(' ');
-    const password = Buffer.from(b64, 'base64').toString().split(':').slice(1).join(':');
-    if (!timingSafeEqual(sha(password), expected)) {
-      if (password) await new Promise((r) => { setTimeout(r, 1000); }); // يبطئ تخمين كلمة المرور
-      res.setHeader('WWW-Authenticate', 'Basic realm="admin", charset="UTF-8"');
-      throw new HttpError(401, 'كلمة المرور مطلوبة');
-    }
-    // المتصفح يرسل كلمة المرور تلقائيًا، وهذه الترويسة تمنع المواقع الأخرى من استغلال ذلك
-    if (req.method !== 'GET' && !req.headers['x-admin']) throw new HttpError(403, 'ترويسة X-Admin ناقصة');
-  }
-
-  function limitReports(req) {
-    const minute = Math.floor(Date.now() / 60000);
-    // خلف استضافة يأتي عنوان الزبون في الترويسة
-    const ip = (hosted && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress;
-    if (reportHits.get('minute') !== minute) {
-      reportHits.clear();
-      reportHits.set('minute', minute);
-    }
-    const n = (reportHits.get(ip) ?? 0) + 1;
-    reportHits.set(ip, n);
-    if (n > 30) throw new HttpError(429, 'بلاغات كثيرة، حاول بعد دقيقة');
-  }
+  const reports = limiter(30, 60000);
+  const isOpen = () => !shop || ['active', 'grace'].includes(shop.status());
 
   const codeOrFail = (raw) => {
     const code = cleanCode(raw);
@@ -147,7 +95,19 @@ export function createHandler({ store, config: base, adminPassword, demo = false
     const is = (method, p) => req.method === method && path === p;
 
     if (is('GET', '/api/config')) {
-      return { storeName: config.storeName, currency: config.currency, decimals: config.currencyDecimals, updatedAt: store.updatedAt, demo, contactWhatsapp: config.contactWhatsapp || null };
+      return { storeName: config.storeName, currency: config.currency, decimals: config.currencyDecimals, updatedAt: store.updatedAt, demo, contactWhatsapp: config.contactWhatsapp || null, open: isOpen() };
+    }
+    if (shop && is('GET', '/manifest.webmanifest')) {
+      const manifest = JSON.parse(await readFile(STATIC['/manifest.webmanifest'], 'utf8'));
+      const start = `/s/${shop.slug}`;
+      return { ...manifest, id: start, start_url: start, name: `${config.storeName} (سعّرلي)`, short_name: config.storeName };
+    }
+    if (!isOpen()) {
+      if (/^\/api\/(product\/|offers$|prices$|reports$)/.test(path)) throw new HttpError(403, 'خدمة سعّرلي متوقفة مؤقتًا في هذا المحل', { closed: true });
+      if (path.startsWith('/api/admin/') && req.method !== 'GET') {
+        await requireAdmin(req, res);
+        throw new HttpError(403, 'اشتراك المحل متوقف. جدّده لتتمكن من التعديل', { closed: true });
+      }
     }
     if (req.method === 'GET' && path.startsWith('/api/product/')) {
       let raw;
@@ -175,7 +135,9 @@ export function createHandler({ store, config: base, adminPassword, demo = false
       };
     }
     if (is('POST', '/api/reports')) {
-      limitReports(req);
+      const ip = clientIp(req, hosted);
+      if (reports.full(ip)) throw new HttpError(429, 'بلاغات كثيرة، حاول بعد دقيقة');
+      reports.hit(ip);
       const body = await readJson(req);
       let price;
       try {
@@ -203,6 +165,7 @@ export function createHandler({ store, config: base, adminPassword, demo = false
     if (path.startsWith('/api/admin/')) {
       await requireAdmin(req, res);
       if (is('GET', '/api/admin/stats')) return store.stats();
+      if (is('GET', '/api/admin/account')) return { shop: shop?.account() ?? null };
       if (is('POST', '/api/admin/preview')) {
         const options = importOptions(url.searchParams);
         const body = await readBody(req, 30 * 1024 * 1024);
@@ -276,39 +239,15 @@ export function createHandler({ store, config: base, adminPassword, demo = false
     throw new HttpError(404, 'غير موجود');
   }
 
-  return async function handler(req, res) {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    try {
-      let url;
-      try {
-        url = new URL(req.url, 'http://x');
-      } catch {
-        throw new HttpError(400, 'رابط غير صالح');
-      }
-      const file = Object.hasOwn(STATIC, url.pathname) && ['GET', 'HEAD'].includes(req.method) && STATIC[url.pathname];
-      if (file) {
-        if (['/admin', '/poster'].includes(url.pathname)) await requireAdmin(req, res);
-        const data = await readFile(file);
-        res.writeHead(200, {
-          'Content-Type': TYPES[extname(file)],
-          'Cache-Control': url.pathname.startsWith('/vendor/') ? 'public, max-age=86400' : 'no-cache',
-          'Content-Security-Policy':
-            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
-        });
-        return res.end(req.method === 'HEAD' ? undefined : data);
-      }
-      store.sync(req.method === 'POST');
-      config = getConfig();
-      const result = await route(req, res, url);
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify(result));
-    } catch (e) {
-      const status = e instanceof HttpError ? e.status : 500;
-      if (status === 500) console.error(e);
-      if (res.headersSent) return res.destroy();
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ error: status === 500 ? 'خطأ في الخادم' : e.message, ...e.extra }));
+  return wrap(async (req, res, url) => {
+    const path = url.pathname;
+    const file = Object.hasOwn(STATIC, path) && (!shop || PAGES.includes(path)) && ['GET', 'HEAD'].includes(req.method) && STATIC[path];
+    if (file) {
+      if (['/admin', '/poster'].includes(path)) await requireAdmin(req, res);
+      return sendFile(req, res, file, { cache: path.startsWith('/vendor/') ? 'public, max-age=86400' : 'no-cache' });
     }
-  };
+    store.sync(req.method === 'POST');
+    config = getConfig();
+    sendJson(res, 200, await route(req, res, url));
+  });
 }

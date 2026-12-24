@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { createHandler } from '../src/app.js';
 import { checkDigitOk, codeKey, parsePrice } from '../src/codes.js';
 import { readPriceFile } from '../src/import.js';
 import { strToU8, zipSync } from 'fflate';
 import { writeBarcode } from 'zxing-wasm/writer';
+import { createPlatform } from '../src/platform.js';
+import { extend, Shops } from '../src/shops.js';
 import { Store } from '../src/store.js';
 
 const scaleBarcodes = [{ prefix: '20', type: 'weight' }, { prefix: '21', type: 'price', decimals: 2 }];
@@ -132,9 +133,11 @@ test('البيانات تبقى بعد إعادة التشغيل', () => {
 
 let server, base;
 const store = newStore();
+let today = new Date(2027, 0, 31, 12);
+const shops = new Shops({ now: () => new Date(today) });
 before(async () => {
   const config = { storeName: 'س', currency: 'د', currencyDecimals: 2 };
-  server = http.createServer(createHandler({ store, config, adminPassword: 'pw', publicUrl: () => 'http://x/' }));
+  server = http.createServer(createPlatform({ store, shops, config, adminPassword: 'pw', publicUrl: () => 'http://x/' }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -246,6 +249,105 @@ test('نسختان من التطبيق تريان الأسعار نفسها', ()
     b.sync();
     assert.equal(b.lookup('55').price, 300);
     assert.equal(b.settings.storeName, 'سوق ب');
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test('مدة الاشتراك: نهاية الشهر والتجربة', () => {
+  assert.equal(extend('2027-01-31', '1'), '2027-02-28');
+  assert.equal(extend('2027-11-30', '3'), '2028-02-29');
+  assert.equal(extend('2027-12-25', '14d'), '2028-01-08');
+});
+
+test('المحلات المشتركة: عزل البيانات والدخول وانتهاء الاشتراك', async () => {
+  const owner = { ...auth, 'X-Admin': '1' };
+  const X = { 'X-Admin': '1' };
+  const make = async (body) => {
+    const r = await post('/api/platform/shops', JSON.stringify({ period: '1', ...body }), owner);
+    return [r.status, await r.json()];
+  };
+  const login = async (slug, password) => {
+    const r = await post(`/s/${slug}/api/login`, JSON.stringify({ password }), X);
+    return { status: r.status, cookie: r.headers.get('set-cookie')?.split(';')[0] };
+  };
+  const price = async (prefix, code) => (await fetch(`${base}${prefix}/api/product/${code}`)).status;
+
+  assert.equal((await fetch(`${base}/platform`)).status, 401);
+  assert.equal((await fetch(`${base}/api/platform/shops`)).status, 401);
+  assert.equal((await post('/api/platform/shops', '{}', auth)).status, 403);
+  const [, a] = await make({ name: 'النور', slug: 'Alnoor' });
+  const [, b] = await make({ name: 'الأمل', slug: 'alamal' });
+  assert.equal(a.shop.paidUntil, '2027-02-28');
+  assert.equal((await make({ name: 'مكرر', slug: 'alnoor' }))[0], 409);
+  for (const slug of ['a', '../x', 'a b', '-ab', 'نور']) assert.equal((await make({ name: 'س', slug }))[0], 400, slug);
+  assert.ok(!JSON.stringify(await (await fetch(`${base}/api/platform/shops`, { headers: auth })).json()).includes('hash'));
+
+  assert.equal((await login('alnoor', b.password)).status, 401);
+  const inA = { ...X, Cookie: (await login('alnoor', a.password)).cookie };
+  assert.match(await (await fetch(`${base}/s/alnoor/admin`)).text(), /id="login"/);
+  assert.match(await (await fetch(`${base}/s/alnoor/admin`, { headers: inA })).text(), /id="page-import"/);
+
+  // الاستيراد بالعناوين التي ذكرها صاحب المنصة: اسم المنتج، كود المنتج، السعر
+  const file = 'اسم المنتج,كود المنتج,السعر\nعصير,6240000669027,2.5\n';
+  assert.equal((await post('/s/alnoor/api/admin/import', file)).status, 401);
+  assert.equal((await post('/s/alnoor/api/admin/import', file, owner)).status, 401, 'دخول المالك لا يعمل داخل المحل دون جلسة');
+  assert.equal((await post('/s/alnoor/api/admin/import', file, { Cookie: inA.Cookie })).status, 403);
+  assert.equal((await post('/s/alnoor/api/admin/import', file, inA)).status, 200);
+  assert.deepEqual([await price('/s/alnoor', '6240000669027'), await price('/s/alamal', '6240000669027'), await price('', '6240000669027')], [200, 404, 404]);
+  // جلسة محل لا تفتح محلًا آخر ولا إدارة المنصة
+  for (const p of ['/s/alamal/api/admin/stats', '/api/admin/stats', '/api/platform/shops']) assert.equal((await fetch(base + p, { headers: inA })).status, 401, p);
+  assert.equal((await (await fetch(`${base}/s/alnoor/api/qr`)).json()).url, 'http://x/s/alnoor');
+  assert.equal((await (await fetch(`${base}/s/alnoor/manifest.webmanifest`)).json()).start_url, '/s/alnoor');
+  assert.equal((await (await fetch(`${base}/s/alnoor/api/config`)).json()).storeName, 'النور');
+  assert.equal((await fetch(`${base}/s/none`)).status, 404);
+
+  // المهلة ثم التوقف ثم التجديد
+  today = new Date(2027, 2, 3, 12);
+  assert.equal(await price('/s/alnoor', '6240000669027'), 200);
+  today = new Date(2027, 2, 4, 12);
+  assert.equal(await price('/s/alnoor', '6240000669027'), 403);
+  assert.equal((await post('/s/alnoor/api/prices', '{"codes":["6240000669027"]}')).status, 403);
+  assert.equal((await post('/s/alnoor/api/admin/import', file, inA)).status, 403);
+  assert.equal((await (await fetch(`${base}/s/alnoor/api/admin/account`, { headers: inA })).json()).shop.status, 'expired');
+  const renewed = await (await post('/api/platform/shops/alnoor/renew', '{"period":"1"}', owner)).json();
+  assert.equal(renewed.shop.paidUntil, '2027-04-04');
+  assert.equal(await price('/s/alnoor', '6240000669027'), 200);
+  await post('/api/platform/shops/alnoor/suspend', '{"value":true}', owner);
+  assert.equal(await price('/s/alnoor', '6240000669027'), 403);
+  await post('/api/platform/shops/alnoor/suspend', '{"value":false}', owner);
+
+  // تغيير كلمة المرور ينهي الجلسات السابقة
+  assert.equal((await post('/s/alnoor/api/admin/password', '{"password":"short"}', inA)).status, 400);
+  assert.equal((await post('/s/alnoor/api/admin/password', '{"password":"long-enough"}', inA)).status, 200);
+  assert.equal((await fetch(`${base}/s/alnoor/api/admin/stats`, { headers: inA })).status, 401);
+  assert.equal((await login('alnoor', 'long-enough')).status, 200);
+
+  // حذف المحل ثم إنشاء غيره بالرابط نفسه لا يورّث بياناته
+  await post('/api/platform/shops/alnoor/remove', '{}', owner);
+  assert.equal(await price('/s/alnoor', '6240000669027'), 404);
+  await make({ name: 'جديد', slug: 'alnoor' });
+  assert.equal(await price('/s/alnoor', '6240000669027'), 404);
+  assert.equal((await login('alnoor', 'long-enough')).status, 401);
+  for (let i = 0; i < 10; i++) await login('alnoor', 'x');
+  assert.equal((await login('alnoor', 'x')).status, 429);
+});
+
+test('المحلات تُحفظ على القرص وتراها نسخة أخرى من التطبيق', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'saerli-'));
+  try {
+    const one = new Shops({ dir });
+    const two = new Shops({ dir });
+    const { password } = await one.create({ slug: 'noor', name: 'النور', period: '1' });
+    assert.equal(two.get('noor').name, 'النور');
+    assert.ok(await two.checkPassword('noor', password));
+    assert.ok(two.validSession('noor', one.session('noor').token));
+    assert.ok(!readFileSync(join(dir, 'shops.json'), 'utf8').includes(password));
+    new Store({ dir: one.folder(one.get('noor')) }).replaceCatalog([{ code: '1', name: 'أ', price: 5, unit: 'piece' }]);
+    const folder = one.folder(one.get('noor'));
+    one.remove('noor');
+    assert.equal(two.get('noor'), null);
+    assert.ok(existsSync(folder.replace(/shops([\\/])/, 'shops-removed$1')), 'البيانات تُنقل ولا تُمسح');
   } finally {
     rmSync(dir, { recursive: true });
   }

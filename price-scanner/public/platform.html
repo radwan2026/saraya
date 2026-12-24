@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سعّرلي: المحلات المشتركة</title>
+<link rel="icon" href="/img/icon-192.png" type="image/png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin console">
+<header class="side">
+  <h1 class="brand"><img src="/img/mark.webp" alt=""><img src="/img/word.webp" alt="سعّرلي"></h1>
+  <nav aria-label="أقسام المنصة">
+    <a href="/platform" aria-current="page">المحلات المشتركة</a>
+    <a href="/admin">سوقي</a>
+    <a href="/admin#settings">الإعدادات</a>
+  </nav>
+</header>
+<main>
+  <section>
+    <div class="page-head"><h2>المحلات المشتركة</h2><button class="btn go" id="add">أضف محلًا</button></div>
+    <dl class="facts panel" id="facts"></dl>
+    <input type="search" id="search" placeholder="ابحث باسم المحل أو رابطه" aria-label="ابحث في المحلات" autocomplete="off" hidden>
+    <ul class="shops" id="shops"></ul>
+  </section>
+</main>
+
+<dialog id="new-shop">
+  <form id="new-form">
+    <h2>محل جديد</h2>
+    <label>اسم المحل<input name="name" maxlength="60" autocomplete="off" required></label>
+    <label>الرابط بالإنجليزية<input name="slug" dir="ltr" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="alnoor" required>
+      <small>يُطبع في رمز QR ولا يتغيّر بعد الإنشاء: <bdi id="slug-preview"></bdi></small></label>
+    <label>واتساب صاحب المحل (اختياري)<input name="phone" inputmode="tel" dir="ltr" maxlength="30" autocomplete="off" placeholder="218910000000"></label>
+    <label>مدة الاشتراك<select name="period" id="new-period"></select></label>
+    <p class="error" id="new-error" role="alert"></p>
+    <div class="row"><button class="btn go">أنشئ المحل</button><button class="btn" type="button" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+
+<dialog id="credentials">
+  <form method="dialog">
+    <h2>بيانات دخول المحل</h2>
+    <p>أرسلها إلى صاحب المحل الآن. لن تظهر كلمة المرور مرة أخرى، لكن يمكنك إنشاء غيرها.</p>
+    <div class="secret" id="secret"></div>
+    <div class="row"><a class="btn go" id="send" target="_blank" rel="noopener">أرسلها بواتساب</a><button class="btn" type="button" id="copy">انسخ</button><button class="btn">تم</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="/platform.js"></script>
+</body>
+</html>

@@ -1,10 +1,13 @@
 const $ = (id) => document.getElementById(id);
+// محل مشترك على ‎/s/<الرابط>‎، أو سوق المنصة على الجذر. لكل محل سلة وأسعار منفصلة في الهاتف
+const BASE = /^\/s\/[a-z0-9-]+/.exec(location.pathname)?.[0] ?? '';
+if (BASE) document.querySelector('link[rel=manifest]').href = `${BASE}/manifest.webmanifest`;
 const store = {
   get(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+    try { return JSON.parse(localStorage.getItem(BASE + key)) ?? fallback; } catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* التخزين ممتلئ أو محظور */ }
+    try { localStorage.setItem(BASE + key, JSON.stringify(value)); } catch { /* التخزين ممتلئ أو محظور */ }
   },
 };
 
@@ -36,7 +39,7 @@ function toMinor(text) {
 }
 
 async function api(path, body) {
-  const res = await fetch(path, body && {
+  const res = await fetch(BASE + path, body && {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const data = await res.json();
@@ -95,7 +98,7 @@ function addToCart(p, qty, button) {
 }
 
 async function share(text) {
-  const url = location.origin;
+  const url = location.origin + BASE;
   if (navigator.share) {
     await navigator.share({ text, url }).catch(() => {}); // أغلق المستخدم نافذة المشاركة
   } else open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, '_blank', 'noopener');
@@ -453,6 +456,7 @@ api('/api/config').then((c) => {
   config = c;
   store.set('config', c);
   renderAll();
+  if (c.open === false) return showMessage('الخدمة متوقفة مؤقتًا', 'خدمة سعّرلي متوقفة الآن في هذا المحل. اسأل أحد الموظفين عن السعر.');
   return loadOffers();
 }, () => {});
 navigator.serviceWorker?.register('/sw.js').catch(() => {});

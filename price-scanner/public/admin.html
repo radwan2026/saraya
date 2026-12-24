@@ -18,11 +18,13 @@
     <a href="#alerts">التنبيهات <span class="count" id="alert-count" hidden></span></a>
     <a href="#promote">الترويج</a>
     <a href="#settings">الإعدادات</a>
+    <a href="/platform" data-owner>المحلات المشتركة</a>
   </nav>
-  <a class="visit" href="/" target="_blank" rel="noopener">افتح صفحة المتسوق</a>
+  <a class="visit" href="/" id="visit" target="_blank" rel="noopener">افتح صفحة المتسوق</a>
 </header>
 
 <main>
+  <p class="banner" id="account" role="status" hidden></p>
   <section id="page-home" hidden>
     <h2>الرئيسية</h2>
     <div class="panel start" id="empty-start" hidden>
@@ -83,11 +85,11 @@
     <div class="panel qr"><h3>ملصق المدخل</h3><div id="qr"></div>
       <p>هذا الرمز يفتح <bdi id="qr-url"></bdi>. اطبع الملصق وعلّقه عند المدخل وعلى عربات التسوق.</p>
       <p class="error" id="qr-warning" hidden>حاسوبك غير متصل بشبكة، فلن يعمل هذا الرمز على الهاتف. صِل الحاسوب بشبكة الهاتف نفسها، ثم افتح هذه الصفحة من جديد.</p>
-      <a class="btn go" href="/poster">افتح ملصق المدخل</a></div>
+      <a class="btn go" href="/poster" id="poster">افتح ملصق المدخل</a></div>
     <div class="panel"><h3>العروض والإعلانات</h3>
       <p>لإظهار منتج في صفحة العروض، عدّله من صفحة المنتجات واكتب سعر العرض. ولإبرازه أولًا مع كلمة «إعلان»، فعّل خيار «منتج مميز».</p>
       <a class="btn" href="#products">افتح المنتجات</a></div>
-    <div class="panel"><h3>صفحة التعريف بسعّرلي</h3><p>صفحة تعرض التطبيق على أصحاب الأسواق الأخرى. يظهر فيها زر الطلب بعد كتابة رقم واتساب في الإعدادات.</p>
+    <div class="panel" data-owner><h3>صفحة التعريف بسعّرلي</h3><p>صفحة تعرض التطبيق على أصحاب الأسواق الأخرى. يظهر فيها زر الطلب بعد كتابة رقم واتساب في الإعدادات.</p>
       <a class="btn" href="/about" target="_blank" rel="noopener">افتح صفحة التعريف</a></div>
   </section>
 
@@ -96,10 +98,17 @@
     <form class="panel form" id="settings">
       <label>اسم السوق<input name="storeName" maxlength="60" required></label>
       <label>اسم العملة<input name="currency" maxlength="20" required></label>
-      <label>رقم واتساب لطلبات أصحاب الأسواق (اختياري)<input name="contactWhatsapp" inputmode="tel" dir="ltr" maxlength="30" placeholder="218910000000"></label>
+      <label data-owner>رقم واتساب لطلبات أصحاب الأسواق (اختياري)<input name="contactWhatsapp" inputmode="tel" dir="ltr" maxlength="30" placeholder="218910000000"></label>
       <p class="status" id="settings-status" role="status"></p>
       <button class="btn go">احفظ الإعدادات</button>
     </form>
+    <form class="panel form" id="password-form" data-shop hidden>
+      <h3>كلمة المرور</h3>
+      <label>كلمة المرور الجديدة، 8 أحرف على الأقل<input name="password" type="password" minlength="8" maxlength="100" autocomplete="new-password" dir="ltr" required></label>
+      <p class="status" id="password-status" role="status"></p>
+      <button class="btn">غيّر كلمة المرور</button>
+    </form>
+    <div class="panel" data-shop hidden><h3>الاشتراك</h3><p id="subscription"></p><button class="btn" id="logout">تسجيل الخروج</button></div>
   </section>
 </main>
 

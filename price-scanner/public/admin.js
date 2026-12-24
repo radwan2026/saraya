@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-let config = await (await fetch('/api/config')).json();
+const BASE = /^\/s\/[a-z0-9-]+/.exec(location.pathname)?.[0] ?? ''; // فارغ لسوق المنصة
+let config = await (await fetch(`${BASE}/api/config`)).json();
 const unit = 10 ** config.decimals;
 const plain = (v) => (v === undefined ? '' : (v / unit).toFixed(config.decimals));
 const money = (v) => `${plain(v)} ${config.currency}`;
@@ -11,7 +12,8 @@ const el = (tag, props = {}, ...children) => {
 };
 
 async function api(path, body) {
-  const res = await fetch(`/api/admin/${path}`, body !== undefined ? { method: 'POST', headers: { 'X-Admin': '1' }, body } : undefined);
+  const res = await fetch(`${BASE}/api/admin/${path}`, body !== undefined ? { method: 'POST', headers: { 'X-Admin': '1' }, body } : undefined);
+  if (BASE && res.status === 401) location.reload(); // انتهت الجلسة، فتظهر صفحة الدخول
   const data = await res.json();
   if (!res.ok) throw Object.assign(new Error(data.error), { data });
   return data;
@@ -270,6 +272,47 @@ $('settings').onsubmit = async (e) => {
     $('settings-status').textContent = errorText(err);
   }
 };
+
+// ---------- المحل المشترك ----------
+const STATUS = { active: 'ساري', grace: 'انتهى، والخدمة ما زالت تعمل أيامًا قليلة', expired: 'منتهٍ', suspended: 'موقوف' };
+if (BASE) {
+  for (const n of document.querySelectorAll('[data-owner]')) n.hidden = true;
+  for (const n of document.querySelectorAll('[data-shop]')) n.hidden = false;
+  $('visit').href = BASE;
+  $('poster').href = `${BASE}/poster`;
+  api('account').then(({ shop }) => {
+    const date = new Date(`${shop.paidUntil}T12:00`).toLocaleDateString('ar-u-nu-latn', { dateStyle: 'long' });
+    const days = Math.round((new Date(`${shop.paidUntil}T12:00`) - new Date().setHours(12, 0, 0, 0)) / 864e5);
+    $('subscription').textContent = `اشتراكك ${STATUS[shop.status]}. آخر يوم: ${date}.`;
+    const text = {
+      active: days <= 7 && `آخر يوم في اشتراكك ${date}. جدّده لتستمر الخدمة لزبائنك.`,
+      grace: `انتهى اشتراكك في ${date}. جدّده قريبًا حتى لا تتوقف الأسعار عن زبائنك.`,
+      expired: `انتهى اشتراكك في ${date}، فتوقفت الأسعار عن الزبائن. منتجاتك محفوظة وتعود فور التجديد.`,
+      suspended: 'محلك موقوف حاليًا، ولا تظهر الأسعار للزبائن. منتجاتك محفوظة.',
+    }[shop.status];
+    if (!text) return;
+    $('account').replaceChildren(text);
+    $('account').classList.toggle('bad', shop.status !== 'active');
+    if (shop.ownerWhatsapp) {
+      $('account').append(' ', el('a', { href: `https://wa.me/${shop.ownerWhatsapp}?text=${encodeURIComponent(`أريد تجديد اشتراك سعّرلي لمحل ${shop.name}`)}`, target: '_blank', rel: 'noopener', textContent: 'راسلنا على واتساب' }));
+    }
+    $('account').hidden = false;
+  }).catch(() => {});
+  $('logout').onclick = async () => {
+    await fetch(`${BASE}/api/logout`, { method: 'POST', headers: { 'X-Admin': '1' } });
+    location.reload();
+  };
+  $('password-form').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api('password', JSON.stringify(Object.fromEntries(new FormData(e.target))));
+      e.target.reset();
+      $('password-status').textContent = 'تغيّرت كلمة المرور. ادخل بها من الآن على كل أجهزتك.';
+    } catch (err) {
+      $('password-status').textContent = errorText(err);
+    }
+  };
+}
 
 // ---------- التنقل ----------
 const pages = ['home', 'products', 'import', 'alerts', 'promote', 'settings'];

@@ -1,5 +1,5 @@
 // يحفظ ملفات الواجهة لتفتح دون إنترنت. الأسعار لا تُحفظ هنا أبدًا.
-const CACHE = 'shell-v2';
+const CACHE = 'shell-v3';
 const SHELL = ['/', '/app.js', '/style.css', '/img/mark.webp', '/img/word.webp', '/vendor/zxing.js', '/vendor/zxing_reader.wasm', '/vendor/font-arabic.woff2', '/vendor/font-latin.woff2', '/vendor/display-arabic.woff2', '/vendor/display-latin.woff2'];
 
 self.addEventListener('install', (e) => {
@@ -11,7 +11,8 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
-  const { pathname, origin } = new URL(e.request.url);
+  const { pathname: path, origin } = new URL(e.request.url);
+  const pathname = /^\/s\/[a-z0-9-]+\/?$/.test(path) ? '/' : path; // صفحة المتسوق واحدة لكل المحلات
   if (e.request.method !== 'GET' || origin !== location.origin || !SHELL.includes(pathname)) return;
   // الشبكة أولًا حتى تصل التحديثات، ثم النسخة المحفوظة
   e.respondWith(fetch(e.request).then((res) => {

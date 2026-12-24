@@ -70,7 +70,13 @@ export class Store {
 
   #touch() {
     if (!this.dir || this.#timer) return;
-    this.#timer = setTimeout(() => this.flush(), 1000);
+    this.#timer = setTimeout(() => {
+      try {
+        this.flush();
+      } catch (e) {
+        console.error(e); // مثل محل حذفته نسخة أخرى من التطبيق
+      }
+    }, 1000);
     this.#timer.unref();
   }
 
@@ -83,6 +89,11 @@ export class Store {
       reports: this.reports,
       daily: Object.fromEntries(this.daily),
     });
+  }
+
+  /** يحفظ ما لم يُحفظ بعد */
+  close() {
+    if (this.#timer) this.flush();
   }
 
   saveSettings(settings) {
