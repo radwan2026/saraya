@@ -134,7 +134,7 @@ let server, base;
 const store = newStore();
 before(async () => {
   const config = { storeName: 'س', currency: 'د', currencyDecimals: 2 };
-  server = http.createServer(createHandler({ store, config, adminPassword: 'pw', publicUrl: 'http://x/' }));
+  server = http.createServer(createHandler({ store, config, adminPassword: 'pw', publicUrl: () => 'http://x/' }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });

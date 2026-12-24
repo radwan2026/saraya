@@ -282,12 +282,15 @@ function route() {
   }
   if (now === 'products') loadProducts().catch((e) => toast(errorText(e)));
   if (now === 'home' || now === 'alerts') refresh().catch((e) => toast(errorText(e)));
+  if (now === 'promote') loadQr().catch((e) => toast(errorText(e)));
   scrollTo(0, 0);
+}
+async function loadQr() {
+  const qr = await api('qr');
+  $('qr').innerHTML = qr.svg;
+  $('qr-url').textContent = qr.url;
+  $('qr-warning').hidden = new URL(qr.url).hostname !== 'localhost';
 }
 addEventListener('hashchange', route);
 route();
 refresh().catch(() => {});
-api('qr').then((qr) => {
-  $('qr').innerHTML = qr.svg;
-  $('qr-url').textContent = qr.url;
-});

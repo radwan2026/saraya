@@ -31,9 +31,13 @@ function savedPassword() {
 const adminPassword = process.env.ADMIN_PASSWORD || (demo ? 'demo' : savedPassword());
 if (!adminPassword) throw new Error('كلمة مرور الإدارة فارغة. احذف admin-password.txt ثم أعد التشغيل.');
 
-const lanIp = Object.values(networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address;
+/** عنوان الجهاز على الشبكة. 169.254 يعني أن البطاقة غير متصلة */
+const findLanIp = () => Object.values(networkInterfaces()).flat()
+  .find((i) => i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254.'))?.address;
+const lanIp = findLanIp();
 const scheme = secure ? 'https' : 'http';
-const publicUrl = process.env.PUBLIC_URL || config.publicUrl || `${scheme}://${lanIp ?? 'localhost'}:${port}/`;
+// يُحسب عند كل طلب، لأن الحاسوب قد يتصل بالشبكة أو يغيّرها بعد التشغيل
+const publicUrl = () => process.env.PUBLIC_URL || config.publicUrl || `${scheme}://${findLanIp() ?? 'localhost'}:${port}/`;
 
 // وضع التجربة لا يكتب على القرص ولا يمس بيانات السوق
 const store = new Store({ ...config, dir: demo ? null : dataDir });
@@ -67,7 +71,7 @@ const server = secure ? https.createServer(await certificate(), handler) : http.
 server.listen(port, () => {
   console.log(`\n🛒 سعّرلي — ${store.settings.storeName ?? config.storeName}${demo ? ' (وضع التجربة)' : ''}`);
   console.log(`   على هذا الجهاز:  ${scheme}://localhost:${port}`);
-  if (lanIp) console.log(`   من الهاتف:       ${scheme}://${lanIp}:${port}`);
+  console.log(`   من الهاتف:       ${lanIp ? `${scheme}://${lanIp}:${port}` : 'الحاسوب غير متصل بشبكة. صِله بشبكة الهاتف ثم افتح صفحة الترويج'}`);
   console.log(`   منصة التحكم:     ${scheme}://localhost:${port}/admin`);
   if (demo) console.log(`   باركودات للتجربة: ${scheme}://localhost:${port}/samples`);
   if (!process.env.ADMIN_PASSWORD) console.log(`   كلمة مرور الإدارة: ${adminPassword}`);

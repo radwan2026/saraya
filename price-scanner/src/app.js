@@ -189,7 +189,10 @@ export function createHandler({ store, config: base, adminPassword, demo = false
     if (path.startsWith('/api/admin/')) {
       requireAdmin(req, res);
       if (is('GET', '/api/admin/stats')) return store.stats();
-      if (is('GET', '/api/admin/qr')) return { url: publicUrl, svg: await barcodeSvg(publicUrl, { format: 'QRCode', scale: 8 }) };
+      if (is('GET', '/api/admin/qr')) {
+        const link = publicUrl();
+        return { url: link, svg: await barcodeSvg(link, { format: 'QRCode', scale: 8 }) };
+      }
       if (is('POST', '/api/admin/preview')) {
         const options = importOptions(url.searchParams);
         const body = await readBody(req, 30 * 1024 * 1024);
