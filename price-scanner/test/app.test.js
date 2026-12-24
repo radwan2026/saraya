@@ -164,7 +164,7 @@ test('الإدارة محمية، والاستيراد لا يمسح الأسع�
   assert.equal(store.products.size, 3);
   assert.equal((await post('/api/admin/import?force=1', one, admin)).status, 200);
   assert.equal(store.lookup('9990000000012').price, 700);
-  assert.match((await (await fetch(`${base}/api/admin/qr`, { headers: auth })).json()).svg, /<svg[^>]*viewBox/);
+  assert.match((await (await fetch(`${base}/api/qr`)).json()).svg, /<svg[^>]*viewBox/);
 });
 
 test('العروض: السارية فقط، والإعلان أولًا', async () => {

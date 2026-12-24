@@ -3,52 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="سعّرلي يتيح لزبائن سوقك معرفة السعر من هواتفهم، ويكشف لك أخطاء الرفوف والمنتجات الناقصة.">
-<title>سعّرلي لأصحاب الأسواق</title>
+<meta name="description" content="سعّرلي: امسح باركود أي منتج في السوق بكاميرا هاتفك واعرف سعره ومجموع سلتك قبل الكاشير. مجانًا وبدون تثبيت.">
+<meta name="theme-color" content="#022f5d">
+<title>سعّرلي: اعرف السعر قبل الكاشير</title>
 <link rel="icon" href="/img/icon-192.png" type="image/png">
-<link rel="stylesheet" href="/style.css">
+<link rel="preload" href="/fonts/jannat-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/about.css">
 </head>
-<body class="about">
-<header class="top">
-  <a class="brand" href="/about"><img src="/img/mark.webp" alt=""><img src="/img/word.webp" alt="سعّرلي"></a>
-  <a class="btn" href="/">جرّب الماسح</a>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<header class="bar">
+  <a class="brand" href="#main"><img src="/img/mark.webp" alt="" width="62" height="46"><img src="/img/word.webp" alt="سعّرلي" width="96" height="32"></a>
+  <nav aria-label="أقسام الصفحة"><a href="#shopper">للمتسوق</a><a href="#merchant">للتاجر</a><a href="#faq">أسئلة شائعة</a></nav>
+  <a class="btn go" href="/">امسح منتجًا</a>
 </header>
-<main>
-  <section class="hero">
-    <div class="pitch">
-      <h1>زبونك يعرف السعر من هاتفه، وأنت تعرف ما يبحث عنه</h1>
-      <p>يمسح الزبون باركود المنتج فيرى سعره وعروض سوقك ومجموع سلته. لا يثبّت تطبيقًا، ولا يسأل موظفًا، ولا يُفاجأ عند الكاشير.</p>
-      <div class="actions"><a class="btn go big" data-contact hidden>اطلب سعّرلي لسوقك</a><a class="btn big" href="/">جرّبه الآن</a></div>
+
+<main id="main">
+  <section class="hero field">
+    <canvas aria-hidden="true"></canvas>
+    <div class="wrap hero-grid">
+      <div class="pitch">
+        <h1>اعرف السعر قبل الكاشير</h1>
+        <p>وجّه كاميرا هاتفك إلى باركود أي منتج في السوق، فيظهر سعره وعرضه ومجموع سلتك في الحال.</p>
+        <div class="actions"><a class="btn go big" href="/">امسح منتجًا الآن</a><a class="btn ghost big" href="#merchant">لدي سوق</a></div>
+        <p class="free">مجانًا، وبدون تثبيت</p>
+      </div>
+      <div class="scene">
+        <img class="person" src="/img/shopper.webp" width="770" height="790" alt="متسوق يدفع عربة ممتلئة وينظر مبتسمًا إلى هاتفه" fetchpriority="high">
+        <div class="fly f1"><img src="/img/fly-can.webp" alt=""><span>معلبات <b>3.75</b></span></div>
+        <div class="fly f2"><img src="/img/fly-juice.webp" alt=""><span>عصير <b>6.99</b></span></div>
+        <div class="fly f3"><img src="/img/fly-pepper.webp" alt=""><span>فلفل <b>4.50</b></span></div>
+        <div class="fly f4"><img src="/img/fly-chips.webp" alt=""><span>بسكويت <b>2.25</b></span></div>
+        <div class="fly f5"><img src="/img/fly-apple.webp" alt=""><span>تفاح <b>9.00</b></span></div>
+        <div class="emblem"><img src="/img/logo.webp" alt=""></div>
+      </div>
     </div>
-    <img class="shot" src="/img/screen-price.webp" alt="شاشة سعّرلي تعرض سعر منتج عليه عرض" width="390" height="844">
+    <svg class="ribbon" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#46c800" d="M0 0 420 74 1440 14V120H0Z"/><path fill="#fff" d="M0 62 420 92 1440 80V121H0Z"/></svg>
   </section>
 
-  <section class="gain">
-    <h2>ماذا يكسب سوقك؟</h2>
-    <dl>
-      <div><dt>عروضك تصل إلى الزبون وهو أمام الرف</dt><dd>تظهر العروض في الصفحة الأولى، ومع سعر كل منتج يمسحه من القسم نفسه.</dd></div>
-      <div><dt>تكتشف أخطاء الأسعار قبل الشكوى</dt><dd>يبلّغك الزبون عندما يختلف سعر الرف عن المنظومة، ويصلك السعران معًا.</dd></div>
-      <div><dt>تعرف المنتجات التي ينقصها سعر</dt><dd>كل باركود مسحه زبون ولم يجد سعره يُسجَّل لك مع عدد المرات.</dd></div>
-      <div><dt>تبيع مساحة إعلانية للموردين</dt><dd>المنتج المميّز يظهر أولًا في العروض، وعليه كلمة «إعلان» بوضوح.</dd></div>
-    </dl>
-  </section>
-
-  <section class="shots">
-    <figure><img src="/img/screen-offers.webp" alt="شاشة العروض مقسّمة حسب الأقسام" width="390" height="844" loading="lazy"><figcaption>عروض السوق حسب القسم</figcaption></figure>
-    <figure><img src="/img/screen-cart.webp" alt="شاشة السلة بالميزانية والتوفير" width="390" height="844" loading="lazy"><figcaption>سلة تحسب المجموع والمتبقي وما وفّره الزبون</figcaption></figure>
-  </section>
-
-  <section class="start">
-    <h2>كيف تبدأ؟</h2>
+  <section class="wrap steps" aria-labelledby="steps-t">
+    <h2 id="steps-t">من الرف إلى السعر في ثلاث خطوات</h2>
     <ol>
-      <li><h3>صدّر الأسعار</h3><p>ملف Excel أو CSV من منظومة السوق، فيه الباركود والاسم والسعر.</p></li>
-      <li><h3>ارفع الملف</h3><p>تظهر الأسعار فورًا، وترى أي صف فيه خطأ وسببه.</p></li>
-      <li><h3>علّق الملصق</h3><p>اطبع ملصق المدخل الجاهز برمز سوقك، ويبدأ زبائنك بالمسح.</p></li>
+      <li><img src="/img/step-1.webp" alt="" loading="lazy"><h3>امسح رمز السوق</h3><p>افتح كاميرا هاتفك ووجّهها إلى رمز سعّرلي عند المدخل.</p></li>
+      <li><img src="/img/step-2.webp" alt="" loading="lazy"><h3>اضغط «امسح منتجًا»</h3><p>ثم وجّه الكاميرا إلى باركود المنتج.</p></li>
+      <li><img src="/img/step-3.webp" alt="" loading="lazy"><h3>شاهد السعر</h3><p>أضف المنتج إلى سلتك واعرف مجموعها أولًا بأول.</p></li>
     </ol>
-    <a class="btn go big" data-contact hidden>اطلب سعّرلي لسوقك</a>
+  </section>
+
+  <section class="shopper" id="shopper">
+    <div class="wrap shopper-grid">
+      <div>
+        <h2>للمتسوق: لا مفاجآت عند الدفع</h2>
+        <div class="tabs" role="tablist" aria-label="مزايا المتسوق" aria-orientation="vertical">
+          <button role="tab" id="t0" aria-controls="phone" aria-selected="true"><b>السعر بمسحة واحدة</b><span>السعر الحالي وسعر العرض وما توفّره، بخط كبير وواضح. وإن لم يُقرأ الباركود فاكتب رقمه.</span></button>
+          <button role="tab" id="t1" aria-controls="phone" aria-selected="false" tabindex="-1"><b>كل عروض السوق معك</b><span>تصفّح العروض حسب القسم، وأضف ما يعجبك إلى السلة مباشرة.</span></button>
+          <button role="tab" id="t2" aria-controls="phone" aria-selected="false" tabindex="-1"><b>سلة تحترم ميزانيتك</b><span>حدّد كم تريد أن تصرف، وترى المجموع والمتبقي مع كل منتج تضيفه.</span></button>
+        </div>
+      </div>
+      <div class="phone" id="phone" role="tabpanel" aria-labelledby="t0">
+        <img class="on" src="/img/screen-price.webp" width="390" height="844" alt="شاشة سعر زيت زيتون: 32.00 دينار بدل 38.50" loading="lazy">
+        <img src="/img/screen-offers.webp" width="390" height="844" alt="شاشة عروض السوق مقسّمة حسب الأقسام" loading="lazy">
+        <img src="/img/screen-cart.webp" width="390" height="844" alt="شاشة السلة وفيها الميزانية والمجموع والمتبقي" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section class="merchant field" id="merchant">
+    <svg class="ribbon top" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#46c800" d="M0 0H1440V52L1020 112 0 66Z"/><path fill="#edf3f9" d="M0 -1H1440V22L1020 84 0 30Z"/></svg>
+    <canvas aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div class="merchant-head">
+        <h2>للتاجر: زبونك يعرف السعر، وأنت تعرف ما يبحث عنه</h2>
+        <p>ارفع ملف أسعارك، وعلّق الرمز عند المدخل. كل مسحة بعد ذلك تخبرك بشيء عن سوقك.</p>
+      </div>
+      <img class="desk" src="/img/screen-admin.webp" width="1400" height="875" alt="منصة التحكم وفيها قائمة المنتجات بأسعارها وعروضها وباركوداتها" loading="lazy">
+      <dl>
+        <div><dt>ارفع أي ملف Excel</dt><dd>تتعرّف المنصة على أعمدة الاسم والسعر والباركود، حتى لو كان الباركود صورة، وتبيّن لك الصفوف الخاطئة.</dd></div>
+        <div><dt>عروضك أمام الرف</dt><dd>يظهر العرض للزبون لحظة اختياره، مع المنتج الذي يمسحه من القسم نفسه.</dd></div>
+        <div><dt>أخطاء الرفوف تصلك أولًا</dt><dd>إذا اختلف سعر الرف بلّغك الزبون بضغطة، ووصلك السعران معًا.</dd></div>
+        <div><dt>المنتجات التي ينقصها سعر</dt><dd>كل باركود مسحه زبون ولم يجده يُسجَّل لك مع عدد المرات.</dd></div>
+        <div><dt>مساحة إعلانية للموردين</dt><dd>المنتج المميز يظهر أولًا في العروض، وعليه كلمة «إعلان» بوضوح.</dd></div>
+        <div><dt>ملصق جاهز للطباعة</dt><dd>ملصق A4 برمز سوقك، للمدخل وعربات التسوق.</dd></div>
+      </dl>
+      <div class="actions"><a class="btn go big" data-contact hidden>اطلب سعّرلي لسوقك</a><a class="btn ghost big" href="/">جرّبه كما يراه زبونك</a></div>
+    </div>
+  </section>
+
+  <section class="wrap faq" id="faq">
+    <h2>أسئلة شائعة</h2>
+    <div>
+      <details><summary>هل أحتاج إلى تثبيت تطبيق أو فتح حساب؟</summary><p>لا. يفتح سعّرلي في متصفح هاتفك مباشرة، ولا يطلب منك تسجيلًا.</p></details>
+      <details><summary>لماذا يطلب إذن الكاميرا؟</summary><p>لقراءة الباركود فقط. وإن لم ترغب في ذلك فاكتب رقم الباركود بيدك.</p></details>
+      <details><summary>هل السعر الظاهر هو ما سأدفعه؟</summary><p>يظهر آخر سعر رفعه السوق مع وقت تحديثه. السعر المعتمد هو سعر الكاشير، وإن وجدت اختلافًا فبلّغ السوق من صفحة المنتج.</p></details>
+      <details><summary>أنا تاجر، كيف أحدّث الأسعار؟</summary><p>ارفع ملف Excel جديدًا فتتحدث الأسعار الموجودة وتُضاف المنتجات الجديدة، أو عدّل منتجًا واحدًا من منصة التحكم.</p></details>
+      <details><summary>من يرى سلتي وميزانيتي؟</summary><p>أنت وحدك. تُحفظ السلة والميزانية على هاتفك.</p></details>
+    </div>
+  </section>
+
+  <section class="last field">
+    <svg class="ribbon top" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#46c800" d="M0 0H1440V60L420 112 0 56Z"/><path fill="#fff" d="M0 -1H1440V30L420 84 0 24Z"/></svg>
+    <canvas aria-hidden="true"></canvas>
+    <div class="wrap last-grid">
+      <div>
+        <h2>جرّبه على أول منتج أمامك</h2>
+        <p class="with-qr" hidden>امسح الرمز بكاميرا هاتفك، ويفتح سعّرلي في الحال.</p>
+        <div class="actions"><a class="btn go big" href="/">امسح منتجًا الآن</a><a class="btn ghost big" data-contact hidden>اطلب سعّرلي لسوقك</a></div>
+      </div>
+      <div class="qr with-qr" id="qr" role="img" aria-label="رمز QR يفتح سعّرلي" hidden></div>
+    </div>
   </section>
 </main>
+<footer class="foot"><div class="wrap"><img src="/img/word.webp" alt="سعّرلي" width="96" height="32"><p>الأسعار والمنتجات في الصور أمثلة للتوضيح.</p><button id="motion" type="button" aria-pressed="false">أوقف الحركة</button></div></footer>
 <script type="module" src="/about.js"></script>
 </body>
 </html>

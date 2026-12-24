@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,8 +32,14 @@ const STATIC = {
 };
 for (const f of ['app.js', 'admin.js', 'samples.js', 'about.js', 'poster.js', 'style.css', 'about.css', 'admin.css', 'sw.js', 'manifest.webmanifest',
   'img/logo.webp', 'img/mark.webp', 'img/word.webp', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png',
-  'img/screen-price.webp', 'img/screen-offers.webp', 'img/screen-cart.webp']) {
+  'img/screen-price.webp', 'img/screen-offers.webp', 'img/screen-cart.webp', 'img/screen-admin.webp',
+  'img/shopper.webp', 'img/fly-can.webp', 'img/fly-juice.webp', 'img/fly-pepper.webp', 'img/fly-chips.webp', 'img/fly-apple.webp',
+  'img/step-1.webp', 'img/step-2.webp', 'img/step-3.webp']) {
   STATIC[`/${f}`] = join(ROOT, 'public', f);
+}
+// خط جنات مرخّص، فلا يُرفع إلى المستودع العام. دونه تستخدم الصفحة الخط البديل
+for (const f of ['fonts/jannat-regular.woff2', 'fonts/jannat-bold.woff2']) {
+  if (existsSync(join(ROOT, 'public', f))) STATIC[`/${f}`] = join(ROOT, 'public', f);
 }
 
 const wasm = await readFile(join(MODULES, 'zxing-wasm/dist/writer/zxing_writer.wasm'));
@@ -189,13 +196,13 @@ export function createHandler({ store, config: base, adminPassword, demo = false
       })));
     }
 
+    if (is('GET', '/api/qr')) {
+      const link = publicUrl(req);
+      return { url: link, svg: await barcodeSvg(link, { format: 'QRCode', scale: 8 }) };
+    }
     if (path.startsWith('/api/admin/')) {
       await requireAdmin(req, res);
       if (is('GET', '/api/admin/stats')) return store.stats();
-      if (is('GET', '/api/admin/qr')) {
-        const link = publicUrl(req);
-        return { url: link, svg: await barcodeSvg(link, { format: 'QRCode', scale: 8 }) };
-      }
       if (is('POST', '/api/admin/preview')) {
         const options = importOptions(url.searchParams);
         const body = await readBody(req, 30 * 1024 * 1024);

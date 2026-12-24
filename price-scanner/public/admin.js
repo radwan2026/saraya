@@ -286,7 +286,7 @@ function route() {
   scrollTo(0, 0);
 }
 async function loadQr() {
-  const qr = await api('qr');
+  const qr = await api('../qr');
   $('qr').innerHTML = qr.svg;
   $('qr-url').textContent = qr.url;
   $('qr-warning').hidden = new URL(qr.url).hostname !== 'localhost';
