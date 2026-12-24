@@ -12,6 +12,11 @@ import { Store } from './src/store.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const demo = process.argv.includes('--demo');
+// على الاستضافة: عنوان عام، وتتولى الاستضافة شهادة https
+const hosted = process.env.HOSTED === '1';
+if (hosted && process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length < 12) {
+  throw new Error('اجعل ADMIN_PASSWORD من 12 حرفًا على الأقل، لأن المنصة متاحة على الإنترنت.');
+}
 const secure = process.argv.includes('--https');
 const port = Number(process.env.PORT || config.port);
 
@@ -25,7 +30,7 @@ if (!demo && !existsSync(dataDir)) {
 /** كلمة المرور: من البيئة، أو تُولَّد مرة واحدة وتبقى ثابتة */
 function savedPassword() {
   const file = join(dataDir, 'admin-password.txt');
-  if (!existsSync(file)) writeFileSync(file, randomBytes(4).toString('hex'), { mode: 0o600 });
+  if (!existsSync(file)) writeFileSync(file, randomBytes(hosted ? 8 : 4).toString('hex'), { mode: 0o600 });
   return readFileSync(file, 'utf8').trim();
 }
 const adminPassword = process.env.ADMIN_PASSWORD || (demo ? 'demo' : savedPassword());
@@ -37,7 +42,9 @@ const findLanIp = () => Object.values(networkInterfaces()).flat()
 const lanIp = findLanIp();
 const scheme = secure ? 'https' : 'http';
 // يُحسب عند كل طلب، لأن الحاسوب قد يتصل بالشبكة أو يغيّرها بعد التشغيل
-const publicUrl = () => process.env.PUBLIC_URL || config.publicUrl || `${scheme}://${findLanIp() ?? 'localhost'}:${port}/`;
+const publicUrl = (req) => process.env.PUBLIC_URL || config.publicUrl
+  || (hosted && req.headers.host ? `https://${req.headers.host}/` : null)
+  || `${scheme}://${findLanIp() ?? 'localhost'}:${port}/`;
 
 // وضع التجربة لا يكتب على القرص ولا يمس بيانات السوق
 const store = new Store({ ...config, dir: demo ? null : dataDir });
@@ -66,9 +73,10 @@ async function certificate() {
   return result;
 }
 
-const handler = createHandler({ store, config, adminPassword, demo, publicUrl });
+const handler = createHandler({ store, config, adminPassword, demo, publicUrl, hosted });
 const server = secure ? https.createServer(await certificate(), handler) : http.createServer(handler);
 server.listen(port, () => {
+  if (hosted) return console.log(`سعّرلي يعمل. المنتجات: ${store.products.size}، مجلد البيانات: ${dataDir}`);
   console.log(`\n🛒 سعّرلي — ${store.settings.storeName ?? config.storeName}${demo ? ' (وضع التجربة)' : ''}`);
   console.log(`   على هذا الجهاز:  ${scheme}://localhost:${port}`);
   console.log(`   من الهاتف:       ${lanIp ? `${scheme}://${lanIp}:${port}` : 'الحاسوب غير متصل بشبكة. صِله بشبكة الهاتف ثم افتح صفحة الترويج'}`);

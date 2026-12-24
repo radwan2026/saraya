@@ -75,16 +75,17 @@ async function readJson(req) {
 
 const sha = (s) => createHash('sha256').update(s).digest();
 
-export function createHandler({ store, config: base, adminPassword, demo = false, publicUrl }) {
+export function createHandler({ store, config: base, adminPassword, demo = false, publicUrl, hosted = false }) {
   // إعدادات المنصة تتقدّم على config.js
   let config = { ...base, ...store.settings };
   const expected = sha(adminPassword);
   const reportHits = new Map();
 
-  function requireAdmin(req, res) {
+  async function requireAdmin(req, res) {
     const [, b64 = ''] = (req.headers.authorization ?? '').split(' ');
     const password = Buffer.from(b64, 'base64').toString().split(':').slice(1).join(':');
     if (!timingSafeEqual(sha(password), expected)) {
+      if (password) await new Promise((r) => { setTimeout(r, 1000); }); // يبطئ تخمين كلمة المرور
       res.setHeader('WWW-Authenticate', 'Basic realm="admin", charset="UTF-8"');
       throw new HttpError(401, 'كلمة المرور مطلوبة');
     }
@@ -94,7 +95,8 @@ export function createHandler({ store, config: base, adminPassword, demo = false
 
   function limitReports(req) {
     const minute = Math.floor(Date.now() / 60000);
-    const ip = req.socket.remoteAddress;
+    // خلف استضافة يأتي عنوان الزبون في الترويسة
+    const ip = (hosted && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress;
     if (reportHits.get('minute') !== minute) {
       reportHits.clear();
       reportHits.set('minute', minute);
@@ -187,10 +189,10 @@ export function createHandler({ store, config: base, adminPassword, demo = false
     }
 
     if (path.startsWith('/api/admin/')) {
-      requireAdmin(req, res);
+      await requireAdmin(req, res);
       if (is('GET', '/api/admin/stats')) return store.stats();
       if (is('GET', '/api/admin/qr')) {
-        const link = publicUrl();
+        const link = publicUrl(req);
         return { url: link, svg: await barcodeSvg(link, { format: 'QRCode', scale: 8 }) };
       }
       if (is('POST', '/api/admin/preview')) {
@@ -279,7 +281,7 @@ export function createHandler({ store, config: base, adminPassword, demo = false
       }
       const file = Object.hasOwn(STATIC, url.pathname) && ['GET', 'HEAD'].includes(req.method) && STATIC[url.pathname];
       if (file) {
-        if (['/admin', '/poster'].includes(url.pathname)) requireAdmin(req, res);
+        if (['/admin', '/poster'].includes(url.pathname)) await requireAdmin(req, res);
         const data = await readFile(file);
         res.writeHead(200, {
           'Content-Type': TYPES[extname(file)],
