@@ -77,7 +77,8 @@ const sha = (s) => createHash('sha256').update(s).digest();
 
 export function createHandler({ store, config: base, adminPassword, demo = false, publicUrl, hosted = false }) {
   // إعدادات المنصة تتقدّم على config.js
-  let config = { ...base, ...store.settings };
+  const getConfig = () => ({ ...base, ...store.settings });
+  let config = getConfig();
   const expected = sha(adminPassword);
   const reportHits = new Map();
 
@@ -234,7 +235,6 @@ export function createHandler({ store, config: base, adminPassword, demo = false
           throw new HttpError(400, 'اكتب رقم واتساب مع رمز الدولة، مثل 218910000000');
         }
         store.saveSettings(settings);
-        config = { ...base, ...store.settings };
         return settings;
       }
       if (is('POST', '/api/admin/import')) {
@@ -291,6 +291,8 @@ export function createHandler({ store, config: base, adminPassword, demo = false
         });
         return res.end(req.method === 'HEAD' ? undefined : data);
       }
+      store.sync(req.method === 'POST');
+      config = getConfig();
       const result = await route(req, res, url);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(result));

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkDigitOk, codeKey, parseScaleCode } from './codes.js';
 
@@ -12,17 +12,14 @@ const localDate = (d) =>
 /** الأسعار والنشاط، في الذاكرة مع نسخة على القرص. dir = null يعني بلا حفظ */
 export class Store {
   #timer = null;
+  #versions = {};
+  #checkedAt = 0;
 
   constructor({ dir = null, scaleBarcodes = [], currencyDecimals = 2, now = () => new Date() } = {}) {
     Object.assign(this, { dir, scaleBarcodes, currencyDecimals, now });
     if (dir) mkdirSync(dir, { recursive: true });
-    this.settings = this.#read('settings.json') ?? {};
-    const catalog = this.#read('catalog.json') ?? { updatedAt: null, products: [] };
-    if (catalog.decimals !== undefined && catalog.decimals !== currencyDecimals) {
-      throw new Error('تغيّر currencyDecimals بعد استيراد الأسعار. احذف data/catalog.json ثم أعد الاستيراد.');
-    }
-    this.updatedAt = catalog.updatedAt;
-    this.products = new Map(catalog.products.map((p) => [codeKey(p.code), p]));
+    this.#loadSettings();
+    this.#loadCatalog();
     const activity = this.#read('activity.json') ?? { scans: {}, missing: {}, reports: [] };
     this.daily = new Map(Object.entries(activity.daily ?? {})); // عدد عمليات المسح لكل يوم
     this.scans = new Map(Object.entries(activity.scans));
@@ -30,16 +27,45 @@ export class Store {
     this.reports = activity.reports;
   }
 
+  #loadSettings() {
+    this.settings = this.#read('settings.json') ?? {};
+  }
+
+  #loadCatalog() {
+    const catalog = this.#read('catalog.json') ?? { updatedAt: null, products: [] };
+    if (catalog.decimals !== undefined && catalog.decimals !== this.currencyDecimals) {
+      throw new Error('تغيّر currencyDecimals بعد استيراد الأسعار. أعد قيمته السابقة، أو احذف catalog.json من مجلد البيانات ثم أعد الاستيراد.');
+    }
+    this.updatedAt = catalog.updatedAt;
+    this.products = new Map(catalog.products.map((p) => [codeKey(p.code), p]));
+  }
+
+  #version(name) {
+    const stat = statSync(join(this.dir, name), { throwIfNoEntry: false });
+    return stat && `${stat.mtimeMs}-${stat.size}-${stat.ino}`;
+  }
+
+  /** قد تشغّل الاستضافة أكثر من نسخة من التطبيق، فنقرأ ما حفظته نسخة أخرى. force يتجاوز مهلة الثانية */
+  sync(force = false) {
+    if (!this.dir || (!force && Date.now() - this.#checkedAt < 1000)) return;
+    this.#checkedAt = Date.now();
+    if (this.#version('catalog.json') !== this.#versions['catalog.json']) this.#loadCatalog();
+    if (this.#version('settings.json') !== this.#versions['settings.json']) this.#loadSettings();
+  }
+
   #read(name) {
     if (!this.dir || !existsSync(join(this.dir, name))) return null;
+    this.#versions[name] = this.#version(name);
     return JSON.parse(readFileSync(join(this.dir, name), 'utf8'));
   }
 
   #write(name, value) {
     if (!this.dir) return;
     const path = join(this.dir, name);
-    writeFileSync(`${path}.tmp`, JSON.stringify(value));
-    renameSync(`${path}.tmp`, path); // استبدال ذري حتى لا يتلف الملف عند انقطاع الكهرباء
+    const temp = `${path}.${process.pid}.tmp`;
+    writeFileSync(temp, JSON.stringify(value));
+    renameSync(temp, path); // استبدال ذري حتى لا يتلف الملف عند انقطاع الكهرباء
+    this.#versions[name] = this.#version(name);
   }
 
   #touch() {

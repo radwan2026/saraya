@@ -234,3 +234,19 @@ test('المنصة: إضافة منتج وتعديله وحذفه والإعدا
   assert.equal((await fetch(`${base}/api/admin/products`)).status, 401);
   assert.equal((await post('/api/admin/preview?columns=x', CSV, { ...auth, 'X-Admin': '1' })).status, 400);
 });
+
+test('نسختان من التطبيق تريان الأسعار نفسها', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'prices-'));
+  try {
+    const a = newStore({ dir });
+    const b = new Store({ dir, scaleBarcodes });
+    a.saveProduct({ code: '55', name: 'جديد', price: 300, unit: 'piece' });
+    a.saveSettings({ storeName: 'سوق ب' });
+    assert.equal(b.lookup('55'), null);
+    b.sync();
+    assert.equal(b.lookup('55').price, 300);
+    assert.equal(b.settings.storeName, 'سوق ب');
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
