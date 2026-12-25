@@ -9,6 +9,8 @@ const image = async (src) => {
   return img;
 };
 
+const EMAIL = 'info@priceit.ly'; // بريد سعّرلي أسفل كل ملصق
+
 /** يقسم الاسم الطويل على سطرين متقاربين، ويصغّر الخط حتى يدخل في الإطار */
 function fitName(g, name, width, height) {
   const words = name.split(/\s+/);
@@ -49,8 +51,15 @@ async function draw() {
 
   g.direction = 'ltr';
   const link = qr.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  g.font = '600 64px Latin';
-  g.fillText(link, 1414, 3922, 2400);
+  g.font = '600 60px Latin';
+  g.textAlign = 'left';
+  const gap = 60;
+  const linkWidth = g.measureText(link).width;
+  const start = 1414 - (linkWidth + 2 * gap + g.measureText(EMAIL).width) / 2;
+  g.fillText(link, start, 3922);
+  g.fillText(EMAIL, start + linkWidth + 2 * gap, 3922);
+  g.fillStyle = '#4fd10a';
+  g.fillRect(start + linkWidth + gap - 3, 3890, 6, 60);
   canvas.ariaLabel = `ملصق ${config.storeName}، ورمزه يفتح ${link}`;
   canvas.hidden = false;
 }
