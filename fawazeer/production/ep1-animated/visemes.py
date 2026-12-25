@@ -123,14 +123,14 @@ def paint_cavity(img, up, lo, prm, frame, ss=4):
     reg[..., :3] = reg[..., :3] * (1 - edge) + np.array([70, 25, 25]) * edge
     return img
 
-def build(src, lm, out_dir, fade=None):
+def build(src, lm, out_dir, fade=None, jscale=1.0):
     img = np.asarray(Image.open(src).convert("RGBA")).astype(np.float32)
     H, W = img.shape[:2]
     lm = np.asarray(lm, np.float32)
     os.makedirs(out_dir, exist_ok=True)
     mw = np.linalg.norm(lm[291] - lm[61])
     for k, cls in enumerate(CLASSES):
-        prm = P[cls]
+        prm = dict(P[cls]); prm["J"] *= jscale
         if fade is None:                                      # chin moves with the jaw, neck stays
             c0 = (lm[61] + lm[291]) / 2; uu = (lm[291] - lm[61]) / mw; vv = np.array([-uu[1], uu[0]]); vv = vv if vv[1] > 0 else -vv
             tc = float((lm[152] - c0) @ vv); fade = (tc, tc + .45 * mw)
@@ -146,4 +146,5 @@ def build(src, lm, out_dir, fade=None):
 if __name__ == "__main__":
     src, lmf, out = sys.argv[1:4]
     fade = tuple(map(float, sys.argv[4].split(","))) if len(sys.argv) > 4 else None
-    print(build(src, json.load(open(lmf)), out, fade))
+    js = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
+    print(build(src, json.load(open(lmf)), out, fade, js))

@@ -49,6 +49,7 @@ html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:C
 <div class="bg" id="bgShop"><img src="img/bg_shop.jpg"></div>
 <div class="L" id="glows"></div>
 <div class="L" id="dusts"></div>
+<div class="bg" id="bgCafe"><img src="vis/cafe/0.webp" style="transform-origin:740px 430px"></div>
 <div class="L" id="vig"></div>
 <div class="L" id="intro">
   <div class="L" id="spot"></div>
@@ -90,7 +91,7 @@ let STAGE=[];
 function init(tl){
   TL=tl;const M=tl.marks;
   STAGE=[
-   ["fahlawi","R",M.heading_end-.6,M.shop-.4,{h:900}],["abufatin","L",M.abufatin_in-.3,M.shop-.4,{h:900}],
+   ["fahlawi","R",M.heading_end-.6,M.abufatin_in-.4,{h:900}],
    ["salim","R",35.3,M.inv-.4,{h:800}],["abufatin","L",M.abufatin_shop-.3,M.inv-.4,{h:900}],
    ["fahlawi","L",M.inv+.6,M.recap-.2,{h:880}],
    ["omar","R",M.card0+.3,M.card1-.2,{h:840}],["mahfouz","R",M.card1+.3,M.card2-.2,{h:820}],["samir","R",M.card2+.3,M.recap-.2,{h:860}],
@@ -129,6 +130,9 @@ function render(t){window.__dec=[];
   const shop=win(t,34.8,M.outro+.2,.6,.6);
   $("bgSquare").style.opacity=Math.max(sq, t<8?lin(t,0,1)*.0:0);
   $("bgShop").style.opacity=shop;
+  {const cv=Math.min(lin(t,M.abufatin_in-.5,M.abufatin_in+.1),1-lin(t,34.8,35.4));const ce=$("bgCafe"),ci=ce.firstChild;ce.style.opacity=cv;
+   ci.style.transform=`scale(${1+.1*eio(lin(t,M.abufatin_in-.5,35.4))})`;
+   if(cv>0){const l=lineAt(t);const sp=l&&l.who=="abufatin"&&!l.vo&&t>=l.t0-.1&&t<=l.t1+.2;setSrc(ci,`vis/cafe/${sp?visAt(l,t):0}.webp`)}}
   const sqi=$("bgSquare").firstChild, shi=$("bgShop").firstChild;
   if(t<35) sqi.style.transform=`scale(${1.04+.08*lin(t,8,35)}) translate(${-20*lin(t,8,35)}px,${-10*lin(t,8,35)}px)`;
   else sqi.style.transform=`scale(${1.12-.06*lin(t,165,180)}) translate(-40px,-6px)`;
@@ -217,6 +221,7 @@ function render(t){window.__dec=[];
   if(L){const v=Math.min(lin(t,L.t0-.15,L.t0+.1),1-lin(t,L.t1+.1,L.t1+.35));sub.style.opacity=v;
     sub.querySelector(".nm").textContent=C[L.who].n+(L.vo?" (صوت)":"");sub.querySelector(".nm").style.background=C[L.who].c;
     sub.querySelector(".tt").textContent=L.text;let sd="C";STAGE.forEach(s=>{if(s[0]==L.who&&t>=s[2]-.2&&t<=s[3]+.2)sd=s[1]});sub.style.left=L.vo?"50%":sd=="R"?"41%":sd=="L"?"59%":"50%";
+    if(t>M.abufatin_in-.6&&t<35.2&&L.who=="abufatin")sub.style.left="62%";
     if(t>145&&t<M.outro){sub.style.bottom="auto";sub.style.top="60px"}else{sub.style.top="auto";sub.style.bottom="46px"}}
   else sub.style.opacity=0;
   window.scrollTo(0,0);document.documentElement.scrollLeft=0;document.body.scrollLeft=0;
