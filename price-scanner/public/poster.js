@@ -9,7 +9,8 @@ const image = async (src) => {
   return img;
 };
 
-const EMAIL = 'info@priceit.ly'; // بريد سعّرلي أسفل كل ملصق
+// بيانات سعّرلي أسفل كل ملصق، بعد رابط المحل
+const CONTACT = ['info@priceit.ly', '0911110588 - 0918054204'];
 
 /** يقسم الاسم الطويل على سطرين متقاربين، ويصغّر الخط حتى يدخل في الإطار */
 function fitName(g, name, width, height) {
@@ -51,15 +52,24 @@ async function draw() {
 
   g.direction = 'ltr';
   const link = qr.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  g.font = '600 60px Latin';
+  const items = [link, ...CONTACT];
+  const gap = 50;
+  const measure = () => items.map((t) => g.measureText(t).width);
+  const total = () => measure().reduce((sum, w) => sum + w, 2 * gap * (items.length - 1));
+  let px = 60;
+  do g.font = `600 ${px}px Latin`; while (total() > 2620 && --px > 30);
   g.textAlign = 'left';
-  const gap = 60;
-  const linkWidth = g.measureText(link).width;
-  const start = 1414 - (linkWidth + 2 * gap + g.measureText(EMAIL).width) / 2;
-  g.fillText(link, start, 3922);
-  g.fillText(EMAIL, start + linkWidth + 2 * gap, 3922);
-  g.fillStyle = '#4fd10a';
-  g.fillRect(start + linkWidth + gap - 3, 3890, 6, 60);
+  let x = 1414 - total() / 2;
+  measure().forEach((w, i) => {
+    g.fillStyle = '#fff';
+    g.fillText(items[i], x, 3922);
+    x += w + gap;
+    if (i < items.length - 1) {
+      g.fillStyle = '#4fd10a';
+      g.fillRect(x - 3, 3890, 6, 60);
+    }
+    x += gap;
+  });
   canvas.ariaLabel = `ملصق ${config.storeName}، ورمزه يفتح ${link}`;
   canvas.hidden = false;
 }
