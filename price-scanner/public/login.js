@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const BASE = /^\/s\/[a-z0-9-]+/.exec(location.pathname)[0];
-fetch(`${BASE}/api/config`).then((r) => r.json()).then((c) => { $('name').textContent = `إدارة ${c.storeName}`; }, () => {});
+fetch(`${BASE}/api/config`).then((r) => r.json()).then((c) => { $('name').textContent = `إدارة ${c.storeName}`; document.title = `${c.storeName} | سعّرلي`; }, () => {});
 $('login').onsubmit = async (e) => {
   e.preventDefault();
   const button = e.target.querySelector('button');

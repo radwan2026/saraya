@@ -20,6 +20,13 @@ async function api(path, body) {
 }
 const errorText = (e) => (e.data ? e.message : 'تعذّر الاتصال بالتطبيق. تأكد أنه يعمل ثم حاول مرة أخرى.');
 
+/** اسم المحل في كل صفحة وفي عنوان التبويب، فقد يدير التاجر أكثر من فرع */
+function showShopName() {
+  for (const n of document.querySelectorAll('[data-shop-name]')) n.textContent = config.storeName;
+  document.title = `${config.storeName} | سعّرلي`;
+}
+showShopName();
+
 let toastTimer;
 function toast(text) {
   $('toast').textContent = text;
@@ -343,7 +350,7 @@ $('mapping').onsubmit = async (e) => {
     return;
   }
   const mode = new FormData(e.target).get('mode');
-  if (mode === 'replace' && !confirm('سيُحذف كل ما هو مسجّل الآن، ويحل محتوى الملف مكانه. هل تريد المتابعة؟')) return;
+  if (mode === 'replace' && !confirm(`سيُحذف كل ما هو مسجّل الآن في «${config.storeName}»، ويحل محتوى الملف مكانه. هل تريد المتابعة؟`)) return;
   const query = new URLSearchParams({ mode, header: preview.header, sheet: $('sheet').value || 0, columns: JSON.stringify(columns) });
   if (mode === 'replace') query.set('force', '1');
   $('do-import').disabled = true;
@@ -371,6 +378,7 @@ $('settings').onsubmit = async (e) => {
   try {
     const saved = await api('settings', JSON.stringify(Object.fromEntries(new FormData(e.target))));
     config = { ...config, ...saved };
+    showShopName();
     e.target.elements.contactWhatsapp.value = saved.contactWhatsapp;
     $('settings-status').textContent = 'حُفظت الإعدادات.';
   } catch (err) {

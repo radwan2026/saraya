@@ -104,3 +104,8 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .photo-field .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .photo-field details { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
 .photo-field summary { cursor: pointer; padding: 4px 0; }
+.shop-name { margin: 0; padding: 10px 14px; border-radius: 12px; background: #ffffff1a; border-inline-start: 4px solid var(--lime); }
+.shop-name span { display: block; font-size: 13px; color: #d9e7f4; }
+.shop-name strong { display: block; font: 700 18px/1.5 var(--display); color: #fff; overflow-wrap: anywhere; }
+.target { margin: -8px 0 0; }
+.target strong { color: var(--navy); }
