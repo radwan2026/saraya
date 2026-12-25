@@ -34,7 +34,7 @@ async function draw() {
   const latin = new FontFace('Latin', 'url(/vendor/display-latin.woff2)', { weight: '100 900' });
   document.fonts.add(await latin.load());
 
-  g.drawImage(await image('/img/poster.webp'), 0, 0, canvas.width, canvas.height);
+  g.drawImage(await image('/img/poster.webp?v=2'), 0, 0, canvas.width, canvas.height);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.direction = 'rtl';
