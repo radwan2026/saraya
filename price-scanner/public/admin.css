@@ -109,3 +109,4 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .shop-name strong { display: block; font: 700 18px/1.5 var(--display); color: #fff; overflow-wrap: anywhere; }
 .target { margin: -8px 0 0; }
 .target strong { color: var(--navy); }
+#import-result .row { display: flex; flex-wrap: wrap; gap: 8px; }

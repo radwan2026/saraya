@@ -359,7 +359,9 @@ $('mapping').onsubmit = async (e) => {
     const r = await api(`import?${query}`, file);
     const done = mode === 'merge' ? `أُضيف ${r.added} منتج، وحُدّث ${r.updated}` : `حُفظ ${r.imported} منتج`;
     importMessage(`${done}. يمكن للمتسوق مسحها الآن.${r.errorCount ? ` لم تُحفظ ${r.errorCount} من الصفوف:` : ''}`, false, r);
-    $('import-result').append(el('a', { className: 'btn', href: '#products', textContent: 'اعرض المنتجات' }));
+    $('import-result').append(el('div', { className: 'row' },
+      el('a', { className: 'btn go', href: `${BASE}/poster`, textContent: 'ملصق محلك جاهز، افتحه' }),
+      el('a', { className: 'btn', href: '#products', textContent: 'اعرض المنتجات' })));
     resetImport();
     refresh();
   } catch (err) {

@@ -30,7 +30,7 @@ const STATIC = {
 for (const f of ['app.js', 'admin.js', 'samples.js', 'about.js', 'poster.js', 'login.js', 'platform.js', 'style.css', 'about.css', 'admin.css', 'sw.js', 'manifest.webmanifest',
   'img/logo.webp', 'img/mark.webp', 'img/word.webp', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png',
   'img/screen-price.webp', 'img/screen-offers.webp', 'img/screen-cart.webp', 'img/screen-admin.webp',
-  'img/shopper.webp', 'img/fly-can.webp', 'img/fly-juice.webp', 'img/fly-pepper.webp', 'img/fly-chips.webp', 'img/fly-apple.webp',
+  'img/shopper.webp', 'img/poster.webp', 'img/fly-can.webp', 'img/fly-juice.webp', 'img/fly-pepper.webp', 'img/fly-chips.webp', 'img/fly-apple.webp',
   'img/step-1.webp', 'img/step-2.webp', 'img/step-3.webp']) {
   STATIC[`/${f}`] = join(ROOT, 'public', f);
 }
