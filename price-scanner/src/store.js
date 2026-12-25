@@ -1,10 +1,21 @@
-import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkDigitOk, codeKey, parseScaleCode } from './codes.js';
 
 const MAX_MISSING = 1000;
 const MAX_REPORTS = 500;
+const MAX_IMAGES = 2000;
+const IMAGE_NAME = /^[0-9a-f]{20}\.(webp|jpg|png)$/;
+/** صورة رفعها التاجر تُحفظ في المنتج بهذه البادئة، تمييزًا لها عن الرابط والرمز */
+const UPLOADED = 'up:';
+
+function imageType(b) {
+  if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+  if (b.toString('hex', 0, 8) === '89504e470d0a1a0a') return 'png';
+  return null;
+}
 
 const localDate = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -14,6 +25,7 @@ export class Store {
   #timer = null;
   #versions = {};
   #checkedAt = 0;
+  #memoryImages = new Map(); // لوضع التجربة الذي لا يكتب على القرص
 
   constructor({ dir = null, scaleBarcodes = [], currencyDecimals = 2, now = () => new Date() } = {}) {
     Object.assign(this, { dir, scaleBarcodes, currencyDecimals, now });
@@ -130,6 +142,55 @@ export class Store {
     this.replaceCatalog([...all.values()]);
   }
 
+  /** يحفظ ملف الصورة ويعيد قيمتها للمنتج */
+  addImage(data) {
+    const type = imageType(data);
+    if (!type) throw new Error('الملف ليس صورة صالحة');
+    const name = `${createHash('sha256').update(data).digest('hex').slice(0, 20)}.${type}`;
+    if (!this.dir) this.#memoryImages.set(name, data);
+    else {
+      const folder = join(this.dir, 'images');
+      mkdirSync(folder, { recursive: true });
+      if (this.#pruneImages(folder) >= MAX_IMAGES) throw new Error('بلغت الحد الأعلى لعدد الصور');
+      writeFileSync(join(folder, name), data);
+    }
+    return UPLOADED + name;
+  }
+
+  /** يحذف صورًا لا يستخدمها أي منتج منذ يوم، ويعيد عدد الباقي */
+  #pruneImages(folder) {
+    const used = new Set([...this.products.values()].map((p) => p.image));
+    let count = 0;
+    for (const name of readdirSync(folder)) {
+      const stat = statSync(join(folder, name), { throwIfNoEntry: false });
+      if (IMAGE_NAME.test(name) && !used.has(UPLOADED + name) && stat && Date.now() - stat.mtimeMs > 864e5) unlinkSync(join(folder, name));
+      else count++;
+    }
+    return count;
+  }
+
+  image(name) {
+    if (!IMAGE_NAME.test(name)) return null;
+    if (!this.dir) return this.#memoryImages.get(name) ?? null;
+    const path = join(this.dir, 'images', name);
+    return existsSync(path) ? readFileSync(path) : null;
+  }
+
+  setImage(code, image) {
+    const product = this.products.get(codeKey(code));
+    if (!product) return null;
+    this.saveProduct({ ...product, image }, product.code);
+    return this.products.get(codeKey(code));
+  }
+
+  /** «استبدل الكل» بملف بلا صور لا يضيّع الصور المرفوعة */
+  keepImages(products) {
+    return products.map((p) => {
+      const old = this.products.get(codeKey(p.code))?.image;
+      return !p.image && old?.startsWith(UPLOADED) ? { ...p, image: old } : p;
+    });
+  }
+
   removeProduct(code) {
     const all = new Map(this.products);
     if (!all.delete(codeKey(code))) return false;
@@ -137,9 +198,10 @@ export class Store {
     return true;
   }
 
-  search(q, page, size = 50) {
+  search(q, page, { offersOnly = false, size = 50 } = {}) {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const found = [...this.products.values()].reverse().filter((p) => {
+      if (offersOnly && !p.offerPrice && !p.featured) return false;
       const text = `${p.code} ${p.name} ${p.category ?? ''}`.toLowerCase();
       return words.every((w) => text.includes(w));
     });

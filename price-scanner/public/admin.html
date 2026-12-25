@@ -38,9 +38,12 @@
   </section>
 
   <section id="page-products" hidden>
-    <div class="page-head"><h2>المنتجات</h2><button class="btn go" id="new-product">أضف منتجًا</button></div>
+    <div class="page-head"><h2>المنتجات</h2><div class="row"><label class="btn file">أضف صورًا دفعة واحدة<input type="file" id="bulk" accept="image/*" multiple></label><button class="btn go" id="new-product">أضف منتجًا</button></div></div>
     <div class="panel">
       <input type="search" id="search" placeholder="ابحث بالاسم أو الباركود أو القسم" aria-label="ابحث في المنتجات" autocomplete="off">
+      <label class="choice"><input type="checkbox" id="offers-only"><span>اعرض منتجات العروض فقط</span></label>
+      <p class="hint">اضغط على مربع الصورة بجانب المنتج لتصويره أو اختيار صورة له.</p>
+      <div id="bulk-result" role="status"></div>
       <p class="status" id="product-count" role="status"></p>
       <div id="products"></div>
       <div class="pager" id="pager" hidden><button class="btn" id="prev">السابق</button><span id="page-no"></span><button class="btn" id="next">التالي</button></div>
@@ -123,7 +126,11 @@
       <label>سعر العرض (اختياري)<input name="offerPrice" dir="ltr" inputmode="decimal" autocomplete="off"></label>
       <label>آخر يوم للعرض (اختياري)<input name="offerUntil" type="date"></label>
       <label>القسم (اختياري)<input name="category" maxlength="60" autocomplete="off"></label>
-      <label>الصورة: رابط أو رمز (اختياري)<input name="image" maxlength="500" autocomplete="off"></label>
+    </div>
+    <div class="photo-field">
+      <div class="thumb" id="photo-preview"></div>
+      <div class="row"><label class="btn file"><span id="photo-label"></span><input type="file" id="photo" accept="image/*"></label><button class="btn" type="button" id="photo-remove">احذف الصورة</button></div>
+      <details><summary>أو استخدم رابطًا أو رمزًا</summary><input name="image" maxlength="500" autocomplete="off" aria-label="رابط الصورة أو رمزها"></details>
     </div>
     <label class="choice"><input type="checkbox" name="featured"><span><b>منتج مميز</b> يظهر أولًا في العروض مع كلمة «إعلان»</span></label>
     <p class="error" id="editor-error" role="alert"></p>

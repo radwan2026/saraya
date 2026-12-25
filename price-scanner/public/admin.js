@@ -70,25 +70,102 @@ async function refresh() {
     } })]), 'لا توجد بلاغات مفتوحة.');
 }
 
+// ---------- الصور ----------
+const PHOTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>';
+function drawPicture(target, image) {
+  if (/^(up:|https:\/\/)/.test(image ?? '')) target.replaceChildren(el('img', { src: image.startsWith('up:') ? `${BASE}/api/image/${image.slice(3)}` : image, alt: '' }));
+  else if (image && image.length <= 8) target.textContent = image;
+  else target.innerHTML = PHOTO;
+}
+
+/** يصغّر الصورة في المتصفح: صورة الهاتف عدة ميغابايت، ويكفي المتسوق أقل من 100 كيلوبايت */
+async function shrink(source) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' });
+  } catch {
+    throw Object.assign(new Error('تعذّر فتح هذه الصورة. استخدم صورة JPG أو PNG.'), { data: {} });
+  }
+  const scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
+  const canvas = el('canvas', { width: Math.max(1, Math.round(bitmap.width * scale)), height: Math.max(1, Math.round(bitmap.height * scale)) });
+  const g = canvas.getContext('2d');
+  g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const encode = (type) => new Promise((done) => { canvas.toBlob(done, type, 0.82); });
+  const webp = await encode('image/webp');
+  if (webp?.type === 'image/webp') return webp;
+  // متصفحات آيفون لا تنتج WebP، وصيغة JPG بلا شفافية
+  g.globalCompositeOperation = 'destination-over';
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  return encode('image/jpeg');
+}
+const upload = async (source, code) => (await api(`image${code ? `?code=${encodeURIComponent(code)}` : ''}`, await shrink(source))).image;
+
+function photoPicker(p) {
+  const box = el('span', { className: 'thumb' });
+  drawPicture(box, p.image);
+  const input = el('input', { type: 'file', accept: 'image/*', ariaLabel: `${p.image ? 'غيّر' : 'أضف'} صورة ${p.name}` });
+  input.onchange = async () => {
+    if (!input.files[0]) return;
+    box.classList.add('busy');
+    try {
+      p.image = await upload(input.files[0], p.code);
+      drawPicture(box, p.image);
+      toast(`حُفظت صورة «${p.name}»`);
+    } catch (e) {
+      toast(errorText(e));
+    }
+    box.classList.remove('busy');
+    input.value = '';
+  };
+  return el('label', { className: 'file' }, box, input);
+}
+
+// اسم كل صورة هو باركود المنتج، مثل 6240000669027.jpg
+$('bulk').onchange = async (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!files.length) return;
+  const say = (...nodes) => $('bulk-result').replaceChildren(...nodes);
+  const failed = [];
+  let done = 0;
+  $('bulk').disabled = true;
+  for (const [i, f] of files.entries()) {
+    say(el('p', { textContent: `جارٍ رفع الصورة ${i + 1} من ${files.length}…` }));
+    const code = f.name.replace(/\.[^.]+$/, '').replace(/\s*\(\d+\)$/, '').trim();
+    try {
+      await upload(f, code);
+      done++;
+    } catch (err) {
+      failed.push(`${f.name}: ${errorText(err)}`);
+    }
+  }
+  $('bulk').disabled = false;
+  say(el('p', { textContent: `أُضيفت ${done} من ${files.length} صورة.${failed.length ? ' يجب أن يكون اسم كل صورة هو باركود المنتج، مثل 6240000669027.jpg. لم تُضف:' : ''}` }),
+    failed.length ? el('ul', { className: 'issues' }, ...failed.map((textContent) => el('li', { textContent }))) : '');
+  loadProducts();
+};
+
 // ---------- المنتجات ----------
 let page = 0;
 let searchId = 0;
 async function loadProducts() {
   const id = ++searchId;
   const q = $('search').value.trim();
-  const { items, total, size } = await api(`products?q=${encodeURIComponent(q)}&page=${page}`);
+  const { items, total, size } = await api(`products?q=${encodeURIComponent(q)}&page=${page}${$('offers-only').checked ? '&offers=1' : ''}`);
   if (id !== searchId) return;
   if (!items.length && page > 0) {
     page = Math.max(0, Math.ceil(total / size) - 1);
     return loadProducts();
   }
   $('product-count').textContent = total ? `${total} منتج` : '';
-  table($('products'), ['المنتج', 'السعر', 'العرض', 'الباركود', 'القسم', ''], items.map((p) => [
-    p.name + (p.featured ? ' (مميز)' : ''), money(p.price) + (p.unit === 'kg' ? ' للكيلو' : ''),
+  table($('products'), ['الصورة', 'المنتج', 'السعر', 'العرض', 'الباركود', 'القسم', ''], items.map((p) => [
+    photoPicker(p), p.name + (p.featured ? ' (مميز)' : ''), money(p.price) + (p.unit === 'kg' ? ' للكيلو' : ''),
     p.offerPrice ? money(p.offerPrice) + (p.offerUntil ? ` حتى ${p.offerUntil}` : '') : '',
     p.code, p.category ?? '',
     el('button', { className: 'btn', textContent: 'تعديل', ariaLabel: `تعديل ${p.name}`, onclick: () => openEditor(p) }),
-  ]), q ? 'لا يوجد منتج بهذا الاسم أو الباركود.' : 'لا توجد منتجات بعد. ارفع ملف Excel أو أضف منتجًا.');
+  ]), q || $('offers-only').checked ? 'لا يوجد منتج يطابق بحثك.' : 'لا توجد منتجات بعد. ارفع ملف Excel أو أضف منتجًا.');
   $('pager').hidden = total <= size;
   $('page-no').textContent = `صفحة ${page + 1} من ${Math.max(1, Math.ceil(total / size))}`;
   $('prev').disabled = page === 0;
@@ -101,6 +178,33 @@ $('search').oninput = () => {
 };
 $('prev').onclick = () => { page--; loadProducts(); };
 $('next').onclick = () => { page++; loadProducts(); };
+
+$('offers-only').onchange = () => { page = 0; loadProducts(); };
+
+function showPhoto() {
+  const { image } = $('product-form').elements;
+  drawPicture($('photo-preview'), image.value.trim());
+  $('photo-label').textContent = image.value ? 'غيّر الصورة' : 'صوّر المنتج أو اختر صورة';
+  $('photo-remove').hidden = !image.value;
+}
+$('product-form').elements.image.oninput = showPhoto;
+$('photo-remove').onclick = () => { $('product-form').elements.image.value = ''; showPhoto(); };
+$('photo').onchange = async (e) => {
+  const [source] = e.target.files;
+  e.target.value = '';
+  if (!source) return;
+  const save = $('product-form').querySelector('.go');
+  save.disabled = true; // حتى لا يُحفظ المنتج قبل وصول صورته
+  $('photo-label').textContent = 'جارٍ رفع الصورة…';
+  $('editor-error').textContent = '';
+  try {
+    $('product-form').elements.image.value = await upload(source);
+  } catch (err) {
+    $('editor-error').textContent = errorText(err);
+  }
+  save.disabled = false;
+  showPhoto();
+};
 
 let editing = null;
 function openEditor(p, isNew = false) {
@@ -115,6 +219,7 @@ function openEditor(p, isNew = false) {
   $('editor-title').textContent = isNew ? 'منتج جديد' : 'تعديل المنتج';
   $('editor-delete').hidden = isNew;
   $('editor-error').textContent = '';
+  showPhoto();
   $('editor').showModal();
   (p.code ? f.name : f.barcode).focus();
 }

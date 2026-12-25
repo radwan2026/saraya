@@ -352,3 +352,31 @@ test('المحلات تُحفظ على القرص وتراها نسخة أخرى
     rmSync(dir, { recursive: true });
   }
 });
+
+test('صور المنتجات: الرفع والعزل والبقاء بعد استبدال الملف', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'saerli-'));
+  try {
+    const s = new Store({ dir });
+    s.replaceCatalog([{ code: '012', name: 'أ', price: 5, unit: 'piece' }]);
+    const png = Buffer.from('89504e470d0a1a0a00000000', 'hex');
+    const image = s.addImage(png);
+    assert.equal(s.setImage('12', image).image, image);
+    assert.equal(s.lookup('12').image, image);
+    assert.deepEqual(new Store({ dir }).image(image.slice(3)), png);
+    assert.equal(s.image('../catalog.json'), null);
+    assert.throws(() => s.addImage(Buffer.from('<svg onload=alert(1)>')), /صورة/);
+    s.replaceCatalog(s.keepImages([{ code: '12', name: 'أ', price: 6, unit: 'piece' }]));
+    assert.equal(s.lookup('12').image, image);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+  const png = Buffer.from('89504e470d0a1a0a11111111', 'hex');
+  assert.equal((await post('/api/admin/image', png)).status, 401);
+  const admin = { ...auth, 'X-Admin': '1' };
+  assert.equal((await post('/api/admin/image?code=777', png, admin)).status, 404);
+  assert.equal((await post('/api/admin/image', 'نص', admin)).status, 400);
+  const { image } = await (await post('/api/admin/image', png, admin)).json();
+  const got = await fetch(`${base}/api/image/${image.slice(3)}`);
+  assert.equal(got.headers.get('content-type'), 'image/png');
+  assert.equal((await fetch(`${base}/s/alamal/api/image/${image.slice(3)}`)).status, 404);
+});

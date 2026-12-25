@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer';
-import { checkDigitOk, cleanCode, latinDigits, parsePrice } from './codes.js';
+import { checkDigitOk, cleanCode, codeKey, latinDigits, parsePrice } from './codes.js';
 import { buildProduct, FIELDS } from './csv.js';
-import { clientIp, HttpError, limiter, readBody, readJson, sendFile, sendJson, wrap } from './http.js';
+import { clientIp, HttpError, limiter, readBody, readJson, sendFile, sendJson, TYPES, wrap } from './http.js';
 import { previewFile, readPriceFile } from './import.js';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -177,7 +177,7 @@ export function createHandler({ store, config: base, requireAdmin, demo = false,
       }
       if (is('GET', '/api/admin/products')) {
         const page = Math.max(0, Math.trunc(Number(url.searchParams.get('page'))) || 0);
-        return store.search(url.searchParams.get('q') ?? '', page);
+        return store.search(url.searchParams.get('q') ?? '', page, { offersOnly: url.searchParams.get('offers') === '1' });
       }
       if (is('POST', '/api/admin/products')) {
         const { originalCode, ...values } = await readJson(req);
@@ -191,6 +191,21 @@ export function createHandler({ store, config: base, requireAdmin, demo = false,
         } catch (e) {
           throw e instanceof HttpError ? e : new HttpError(400, e.message);
         }
+      }
+      if (is('POST', '/api/admin/image')) {
+        // المتصفح يصغّر الصورة قبل رفعها. code اختياري: يضعها على المنتج مباشرة
+        const code = url.searchParams.has('code') && codeOrFail(url.searchParams.get('code'));
+        const data = await readBody(req, 1024 * 1024);
+        store.sync(true);
+        if (code && !store.products.has(codeKey(code))) throw new HttpError(404, 'المنتج غير موجود');
+        let image;
+        try {
+          image = store.addImage(data);
+        } catch (e) {
+          throw e.code ? e : new HttpError(400, e.message);
+        }
+        if (code) store.setImage(code, image);
+        return { image };
       }
       if (is('POST', '/api/admin/products/delete')) {
         if (!store.removeProduct(codeOrFail((await readJson(req)).code))) throw new HttpError(404, 'المنتج غير موجود');
@@ -227,7 +242,7 @@ export function createHandler({ store, config: base, requireAdmin, demo = false,
         if (products.length < store.products.size / 2 && url.searchParams.get('force') !== '1') {
           throw new HttpError(409, `الملف فيه ${products.length} منتج فقط، والمسجّل الآن ${store.products.size}`, summary);
         }
-        store.replaceCatalog(products);
+        store.replaceCatalog(store.keepImages(products));
         return summary;
       }
       const m = /^\/api\/admin\/reports\/([\w-]+)\/resolve$/.exec(path);
@@ -245,6 +260,14 @@ export function createHandler({ store, config: base, requireAdmin, demo = false,
     if (file) {
       if (['/admin', '/poster'].includes(path)) await requireAdmin(req, res);
       return sendFile(req, res, file, { cache: path.startsWith('/vendor/') ? 'public, max-age=86400' : 'no-cache' });
+    }
+    if (path.startsWith('/api/image/') && req.method === 'GET') {
+      const name = path.slice('/api/image/'.length);
+      const data = store.image(name);
+      if (!data) throw new HttpError(404, 'غير موجود');
+      // الاسم بصمة المحتوى، فلا يتغير الملف أبدًا
+      res.writeHead(200, { 'Content-Type': TYPES[extname(name)], 'Cache-Control': 'public, max-age=31536000, immutable' });
+      return res.end(data);
     }
     store.sync(req.method === 'POST');
     config = getConfig();

@@ -78,6 +78,7 @@ function showMessage(title, text) {
 
 const GLYPH = '<svg viewBox="0 0 60 40"><path d="M0 0h6v40H0zM11 0h3v40h-3zM19 0h9v40h-9zM33 0h3v40h-3zM41 0h6v40h-6zM52 0h8v40h-8z"/></svg>';
 function picture(p) {
+  if (p.image?.startsWith('up:')) return el('div', { className: 'pic photo' }, el('img', { src: `${BASE}/api/image/${p.image.slice(3)}`, alt: '', loading: 'lazy' }));
   if (/^https:\/\//.test(p.image)) return el('div', { className: 'pic' }, el('img', { src: p.image, alt: '', loading: 'lazy' }));
   if (p.image && p.image.length <= 8) return el('div', { className: 'pic', ariaHidden: 'true' }, p.image);
   return el('div', { className: 'pic', innerHTML: GLYPH });

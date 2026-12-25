@@ -193,3 +193,6 @@ td .btn { margin: 0; }
 @page { size: A4; margin: 0; }
 @media print { .no-print { display: none !important; } body { background: #fff !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+.pic.photo { background: #fff; position: relative; }
+.pic.photo img { position: absolute; inset: 0; }
+.offer .pic.photo { height: 124px; border-radius: 14px; background: #fff; }
