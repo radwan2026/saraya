@@ -80,7 +80,7 @@ mahfouz:{n:"العم محفوظ",c:"#9ae6b4",img:"img/c_mahfouz.png"},samir:{n:"
 const AN={"abufatin": {"w": 864, "h": 1082, "n": 7}, "fahlawi": {"w": 1086, "h": 1250, "n": 7}, "salim": {"w": 1186, "h": 1000, "n": 7}, "omar": {"w": 1600, "h": 1000, "n": 7}, "mahfouz": {"w": 1122, "h": 1000, "n": 7}, "samir": {"w": 995, "h": 1000, "n": 7}};
 for(const k in AN){C[k].img=`vis/${k}/0.webp`;C[k].ar=AN[k].w/AN[k].h}
 // multi-angle characters: listen = angle facing the questioner, speak = angles cycled at pauses, dx = head alignment (fraction of height)
-const ANG={"omar": {"listen": 2, "speak": [0, 1, 2, 3], "still": 0, "dx": [0.1043, -0.0894, 0.1051, -0.12]}, "mahfouz": {"listen": 0, "speak": [2, 1, 0, 3], "still": 2, "dx": [0.1318, -0.0994, 0.0645, -0.097]}, "samir": {"listen": 1, "speak": [3, 2, 1, 0], "still": 3, "dx": [-0.0476, 0.0665, -0.0375, 0.0187]}};
+const ANG={"omar": {"listen": 2, "speak": [2], "still": 0, "dx": [0.1043, -0.0894, 0.1051, -0.12]}, "mahfouz": {"listen": 2, "speak": [2], "still": 2, "dx": [0.1318, -0.0994, 0.0645, -0.097]}, "samir": {"listen": 1, "speak": [1], "still": 3, "dx": [-0.0476, 0.0665, -0.0375, 0.0187]}};
 for(const k in ANG){C[k].ar=1086/1448;C[k].img=`vis/${k}_${ANG[k].still}/0.webp`}
 const SEGS={};
 function buildSegs(M){
