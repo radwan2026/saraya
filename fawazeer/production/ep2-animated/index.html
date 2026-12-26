@@ -83,7 +83,7 @@ const C={abufatin:{n:"أبو فطين",c:"#4fd1c5",img:"img/c_abufatin.png"},fah
 salim:{n:"العم سليم",c:"#fc8181",img:"img/c_salim.png"},omar:{n:"عمر",c:"#f6e05e",img:"img/c_omar.png"},
 mahfouz:{n:"العم محفوظ",c:"#9ae6b4",img:"img/c_mahfouz.png"},samir:{n:"سمير",c:"#90cdf4",img:"img/c_samir.png"},
 farmer:{n:"الحاج منصور",c:"#d6bc7a"},neighbor:{n:"الخالة أم عمر",c:"#f6a5c0"}};
-const AN={"abufatin": {"w": 864, "h": 1082, "n": 7}, "fahlawi": {"w": 1086, "h": 1250, "n": 7}, "salim": {"w": 1186, "h": 1000, "n": 7}, "omar": {"w": 1600, "h": 1000, "n": 7}, "mahfouz": {"w": 1122, "h": 1000, "n": 7}, "samir": {"w": 995, "h": 1000, "n": 7}, "farmer": {"w": 864, "h": 1152, "n": 7}, "neighbor": {"w": 1023, "h": 1538, "n": 7}};
+const AN={"abufatin": {"w": 864, "h": 1082, "n": 7}, "fahlawi": {"w": 1086, "h": 1250, "n": 7}, "salim": {"w": 1186, "h": 1000, "n": 7}, "omar": {"w": 1600, "h": 1000, "n": 7}, "mahfouz": {"w": 1122, "h": 1000, "n": 7}, "samir": {"w": 995, "h": 1000, "n": 7}, "farmer": {"w": 1086, "h": 1448, "n": 7}, "neighbor": {"w": 1023, "h": 1538, "n": 7}};
 for(const k in AN){C[k].img=`vis/${k}/0.webp`;C[k].ar=AN[k].w/AN[k].h}
 // multi-angle characters: listen = angle facing the questioner, speak = angles cycled at pauses, dx = head alignment (fraction of height)
 const ANG={"omar": {"listen": 2, "speak": [2], "still": 0, "dx": [0.1043, -0.0894, 0.1051, -0.12]}, "mahfouz": {"listen": 2, "speak": [2], "still": 2, "dx": [0.1318, -0.0994, 0.0645, -0.097]}, "samir": {"listen": 4, "speak": [4], "still": 4, "dx": [-0.0476, 0.0665, -0.0375, 0.0187, 0.0]}};
