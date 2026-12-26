@@ -79,6 +79,22 @@ salim:{n:"العم سليم",c:"#fc8181",img:"img/c_salim.png"},omar:{n:"عمر"
 mahfouz:{n:"العم محفوظ",c:"#9ae6b4",img:"img/c_mahfouz.png"},samir:{n:"سمير",c:"#90cdf4",img:"img/c_samir.png"}};
 const AN={"abufatin": {"w": 864, "h": 1082, "n": 7}, "fahlawi": {"w": 1086, "h": 1250, "n": 7}, "salim": {"w": 1186, "h": 1000, "n": 7}, "omar": {"w": 1600, "h": 1000, "n": 7}, "mahfouz": {"w": 1122, "h": 1000, "n": 7}, "samir": {"w": 995, "h": 1000, "n": 7}};
 for(const k in AN){C[k].img=`vis/${k}/0.webp`;C[k].ar=AN[k].w/AN[k].h}
+// multi-angle characters: listen = angle facing the questioner, speak = angles cycled at pauses, dx = head alignment (fraction of height)
+const ANG={"omar": {"listen": 2, "speak": [0, 1, 2, 3], "still": 0, "dx": [0.1043, -0.0894, 0.1051, -0.12]}, "mahfouz": {"listen": 0, "speak": [2, 1, 0, 3], "still": 2, "dx": [0.1318, -0.0994, 0.0645, -0.097]}, "samir": {"listen": 1, "speak": [3, 2, 1, 0], "still": 3, "dx": [-0.0476, 0.0665, -0.0375, 0.0187]}};
+for(const k in ANG){C[k].ar=1086/1448;C[k].img=`vis/${k}_${ANG[k].still}/0.webp`}
+const SEGS={};
+function buildSegs(M){
+  for(const w in ANG){const g=ANG[w];const st=STAGE.find(s=>s[0]==w);const seg=[[st[2]-1,g.listen]];let k=0;
+    TL.events.filter(e=>e.type==="line"&&e.who==w&&!e.vo).forEach(e=>{
+      const v=TL.vis[e.id],D=e.t1-e.t0,n=Math.max(1,Math.round(D/2.3));
+      seg.push([e.t0-.12,g.speak[k++%g.speak.length]]);
+      for(let i=1;i<n;i++){let f=Math.round(i*D/n*25),best=f,bd=1e9;
+        for(let q=Math.max(1,f-22);q<Math.min(v.length-1,f+22);q++){let run=0;for(let r=q;r<v.length&&v[r]<=1;r++)run++;const sc=Math.abs(q-f)-(run>=4?30:0)+(v[q]<=1?0:50);if(sc<bd){bd=sc;best=q}}
+        seg.push([e.t0+best/25,g.speak[k++%g.speak.length]])}
+      seg.push([e.t1+.45,g.listen])});
+    SEGS[w]=seg}
+}
+function angAt(w,t){const s=SEGS[w];let k=0;for(let i=0;i<s.length;i++)if(t>=s[i][0])k=i;return {a:s[k][1],p:k>0?s[k-1][1]:s[k][1],tc:s[k][0]}}
 const $=id=>document.getElementById(id);
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const lin=(t,a,b)=>cl((t-a)/(b-a));
@@ -100,7 +116,8 @@ function init(tl){
   ];
   const ch=$("chars");
   STAGE.forEach((s,i)=>{const d=document.createElement("div");d.className="ch";d.id="ch"+i;d.style.height=s[4].h+"px";
-    d.innerHTML=`<img src="${C[s[0]].img}">`;if(s[4].crop){d.style.clipPath=`inset(0 0 ${s[4].crop*100}% 0)`;d.style.bottom=(-s[4].crop*s[4].h)+"px"}ch.appendChild(d)});
+    d.innerHTML=ANG[s[0]]?`<img src="${C[s[0]].img}"><img src="${C[s[0]].img}" style="position:absolute;left:0;top:0;opacity:0">`:`<img src="${C[s[0]].img}">`;if(s[4].crop){d.style.clipPath=`inset(0 0 ${s[4].crop*100}% 0)`;d.style.bottom=(-s[4].crop*s[4].h)+"px"}ch.appendChild(d)});
+  buildSegs(M);
   // suspect cards
   const sus=[["المشتبه به الأول","omar","بائع الكنافة"],["المشتبه به الثاني","mahfouz","المسحراتي"],["المشتبه به الثالث","samir","صبي المقهى"]];
   sus.forEach((s,i)=>{const d=document.createElement("div");d.className="card";d.id="card"+i;d.innerHTML=`<div class="k">${s[0]}</div><div class="n">${C[s[1]].n}</div><div class="r">${s[2]}</div>`;$("cards").appendChild(d)});
@@ -177,8 +194,13 @@ function render(t){window.__dec=[];
     const anyone=L&&!L.vo&&t>=L.t0-.1&&t<=L.t1+.3;
     const br=speaking||!anyone?1:.62;
     el.style.opacity=1;el.style.transform=`translate(${x}px,0px)`;
-    if(AN[w])setSrc(el.firstChild,`vis/${w}/${speaking?visAt(L,t):0}.webp`);
-    el.style.left="0";el.firstChild.style.filter=`brightness(${br}) drop-shadow(0 0 ${speaking?28:14}px ${speaking?C[w].c+"aa":"rgba(0,0,0,.55)"})`;
+    if(ANG[w]){const g=ANG[w],A=angAt(w,t),vv=speaking?visAt(L,t):0,tp=lin(t,A.tc,A.tc+.16);
+      const fr=el.children[0],bk=el.children[1];
+      setSrc(fr,`vis/${w}_${A.a}/${vv}.webp`);x+=g.dx[A.a]*s[4].h;
+      if(tp<1&&A.p!==A.a){setSrc(bk,`vis/${w}_${A.p}/0.webp`);bk.style.opacity=1-eio(tp);bk.style.transform=`translateX(${(g.dx[A.p]-g.dx[A.a])*s[4].h}px)`;bk.style.filter=fr.style.filter}else bk.style.opacity=0;
+      fr.style.opacity=1;el.style.transform=`translate(${x}px,0px)`;
+    } else if(AN[w])setSrc(el.firstChild,`vis/${w}/${speaking?visAt(L,t):0}.webp`);
+    el.style.left="0";el.firstChild.style.filter=`brightness(${br}) drop-shadow(0 0 ${speaking?28:14}px ${speaking?C[w].c+"aa":"rgba(0,0,0,.55)"})`;if(el.children[1])el.children[1].style.filter=el.firstChild.style.filter;
   });
   // question mark on table (shop)
   const qmV=win(t,39.2,M.inv-.5,.5,.4);$("qm").style.opacity=qmV;
