@@ -82,8 +82,8 @@ let TL=null;
 const C={abufatin:{n:"أبو فطين",c:"#4fd1c5",img:"img/c_abufatin.png"},fahlawi:{n:"فهلوي",c:"#f6ad55",img:"img/c_fahlawi.png"},
 salim:{n:"العم سليم",c:"#fc8181",img:"img/c_salim.png"},omar:{n:"عمر",c:"#f6e05e",img:"img/c_omar.png"},
 mahfouz:{n:"العم محفوظ",c:"#9ae6b4",img:"img/c_mahfouz.png"},samir:{n:"سمير",c:"#90cdf4",img:"img/c_samir.png"},
-farmer:{n:"الحاج منصور",c:"#d6bc7a"},neighbor:{n:"الخالة أم عمر",c:"#f6a5c0"}};
-const AN={"abufatin": {"w": 864, "h": 1082, "n": 7}, "fahlawi": {"w": 1086, "h": 1250, "n": 7}, "salim": {"w": 1186, "h": 1000, "n": 7}, "omar": {"w": 1600, "h": 1000, "n": 7}, "mahfouz": {"w": 1122, "h": 1000, "n": 7}, "samir": {"w": 995, "h": 1000, "n": 7}, "farmer": {"w": 1086, "h": 1448, "n": 7}, "neighbor": {"w": 1023, "h": 1538, "n": 7}};
+farmer:{n:"الحاج منصور",c:"#d6bc7a"},neighbor:{n:"الخالة أم عمر",c:"#f6a5c0"},masoud:{n:"مسعود",c:"#e8a76a"}};
+const AN={"abufatin": {"w": 864, "h": 1082, "n": 7}, "fahlawi": {"w": 1086, "h": 1250, "n": 7}, "salim": {"w": 1186, "h": 1000, "n": 7}, "omar": {"w": 1600, "h": 1000, "n": 7}, "mahfouz": {"w": 1122, "h": 1000, "n": 7}, "samir": {"w": 995, "h": 1000, "n": 7}, "farmer": {"w": 1086, "h": 1448, "n": 7}, "neighbor": {"w": 1023, "h": 1538, "n": 7}, "masoud": {"w": 1086, "h": 1448, "n": 7}};
 for(const k in AN){C[k].img=`vis/${k}/0.webp`;C[k].ar=AN[k].w/AN[k].h}
 // multi-angle characters: listen = angle facing the questioner, speak = angles cycled at pauses, dx = head alignment (fraction of height)
 const ANG={"omar": {"listen": 2, "speak": [2], "still": 0, "dx": [0.1043, -0.0894, 0.1051, -0.12]}, "mahfouz": {"listen": 2, "speak": [2], "still": 2, "dx": [0.1318, -0.0994, 0.0645, -0.097]}, "samir": {"listen": 4, "speak": [4], "still": 4, "dx": [-0.0476, 0.0665, -0.0375, 0.0187, 0.0]}};
@@ -116,7 +116,7 @@ function init(tl){
    ["fahlawi","R",M.heading_end-.6,M.abufatin_in-.4,{h:900}],
    ["neighbor","R",M.shop+.3,M.inv-.4,{h:860}],["abufatin","L",M.abufatin_shop-.3,M.inv-.4,{h:900}],
    ["fahlawi","L",M.clue+.2,M.recap-.2,{h:880}],
-   ["samir","R",M.card0+.3,M.card1-.2,{h:860}],["farmer","R",M.card1+.3,M.card2-.2,{h:860}],["omar","R",M.card2+.3,M.recap-.2,{h:840}],
+   ["samir","R",M.card0+.3,M.card1-.2,{h:860}],["farmer","R",M.card1+.3,M.card2-.2,{h:860}],["masoud","R",M.card2+.3,M.recap-.2,{h:880}],
    ["abufatin","L",M.recap+.2,144.8,{h:960}],
    ["fahlawi","C",M.outro+.4,M.endcard-.1,{h:900}],
   ];
@@ -125,13 +125,13 @@ function init(tl){
     d.innerHTML=ANG[s[0]]?`<img src="${C[s[0]].img}"><img src="${C[s[0]].img}" style="position:absolute;left:0;top:0;opacity:0">`:`<img src="${C[s[0]].img}">`;if(s[4].crop){d.style.clipPath=`inset(0 0 ${s[4].crop*100}% 0)`;d.style.bottom=(-s[4].crop*s[4].h)+"px"}ch.appendChild(d)});
   buildSegs(M);
   // suspect cards
-  const sus=[["المشتبه به الأول","samir","صبي المقهى"],["المشتبه به الثاني","farmer","البستاني"],["المشتبه به الثالث","omar","ابن الخالة أم عمر"]];
+  const sus=[["المشتبه به الأول","samir","صبي المقهى"],["المشتبه به الثاني","farmer","البستاني"],["المشتبه به الثالث","masoud","ابن الخالة أم عمر"]];
   sus.forEach((s,i)=>{const d=document.createElement("div");d.className="card";d.id="card"+i;d.innerHTML=`<div class="k">${s[0]}</div><div class="n">${C[s[1]].n}</div><div class="r">${s[2]}</div>`;$("cards").appendChild(d)});
   // notebook lines
-  const NL=[["أم عمر","لم يمرّ بي عند الباب الأمامي إلا سمير."],["سمير","أوصلتُ الشاي عند الباب الأمامي ورجعت."],["منصور","يداي بالطين.. والباب فُتح من الداخل."],["عمر","كنتُ نائماً ولم أخرج من البيت أبداً."],["🍯 الدليل","قطر على مقبض الباب الخلفي.. بلا طين!"]];
+  const NL=[["أم عمر","لم يمرّ بي عند الباب الأمامي إلا سمير."],["سمير","أوصلتُ الشاي عند الباب الأمامي ورجعت."],["منصور","يداي بالطين.. والباب فُتح من الداخل."],["مسعود","كنتُ نائماً ولم أخرج من البيت أبداً."],["🍯 الدليل","قطر على مقبض الباب الخلفي.. بلا طين!"]];
   $("nbl").innerHTML=NL.map((l,i)=>`<div class="ln" id="nl${i}">✎ <b>${l[0]}:</b> «${l[1]}»</div>`).join("");
   // freeze suspects
-  ["samir","farmer","omar"].forEach((w,i)=>{const d=document.createElement("div");d.className="fs";d.id="fs"+i;d.style.left=([380,960,1540][i]-640*(C[w].ar||.75)/2)+"px";
+  ["samir","farmer","masoud"].forEach((w,i)=>{const d=document.createElement("div");d.className="fs";d.id="fs"+i;d.style.left=([380,960,1540][i]-640*(C[w].ar||.75)/2)+"px";
     d.innerHTML=`<img src="${C[w].img}"><div class="tag">${C[w].n}</div><div class="num">${["١","٢","٣"][i]}</div>`;$("fz").appendChild(d)});
   // lantern glows (shop) & square
   const G=[["sq",466,470,150],["sq",620,450,120],["sq",1752,420,180],["sq",1622,440,130],["sq",933,550,110]];
