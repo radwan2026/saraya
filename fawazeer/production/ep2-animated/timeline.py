@@ -9,7 +9,7 @@ def say(i,at):
     else: ev.append({"type":"line","id":i,"who":l["who"],"text":l["text"],"vo":l.get("vo",False),"t0":round(at,3),"t1":round(at+dur[i],3)})
     return at+dur[i]
 M={"square":8.0}
-say("NAME",5.5)
+say("NAME",6.15)
 e=say("H",8.4); M["heading"]=8.3; M["heading_end"]=e+0.6
 e=say("L1",e+0.7); M["abufatin_in"]=e+0.3
 e=say("L2",e+1.1)

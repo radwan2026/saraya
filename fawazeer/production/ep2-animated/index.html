@@ -75,6 +75,7 @@ html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:C
 <div id="ring"></div>
 <div id="bug"><img src="img/logo_shakoun.png"><span>الحلقة ٢ · صينية الكنافة</span></div>
 <div id="sub"><span class="nm"></span><div class="tt"></div></div>
+<img class="L" id="lanim" style="opacity:0;width:1920px;height:1080px" src="img/lanim/001.jpg">
 <div class="L" id="flash"></div>
 <div class="L" id="black"></div>
 </div><script>
@@ -186,9 +187,13 @@ function render(t){window.__dec=[];
     $("spot").style.background=`radial-gradient(circle ${rad}px at ${sx[0]}px ${sx[1]}px, rgba(255,235,180,.0) 0%, rgba(255,235,180,0) 60%, rgba(0,0,0,.94) 100%), url(img/bg_square.jpg) center/cover`;
     $("spot").style.backgroundBlendMode="normal";
     $("sil").style.opacity=lin(t,.3,1.2)*(1-lin(t,5,6));
-    $("epn").innerHTML="الحلقة ٢";$("epn").style.opacity=win(t,3.6,5.6,.5,.5);$("epn").style.transform=`scale(${.7+.3*eob(lin(t,3.6,4.3))})`;
-    const ls=eob(lin(t,5.3,6.4));$("logo").style.opacity=lin(t,5.3,5.9);$("logo").style.transform=`translate(-50%,-50%) scale(${.5+.5*ls}) rotate(${(1-ls)*-8}deg)`;
+    $("epn").innerHTML="الحلقة ٢";$("epn").style.opacity=win(t,3.5,5.25,.5,.35);$("epn").style.transform=`scale(${.7+.3*eob(lin(t,3.6,4.3))})`;
+    const ls=eob(lin(t,5.3,6.4));$("logo").style.opacity=0;$("logo").style.transform=`translate(-50%,-50%) scale(${.5+.5*ls}) rotate(${(1-ls)*-8}deg)`;
   }
+  {const T0=5.0,la=$("lanim");
+   if(t>=T0-.05&&t<8.15){const k=Math.min(121,Math.max(1,1+Math.floor((t-T0)*24)));setSrc(la,"img/lanim/"+String(k).padStart(3,"0")+".jpg");
+     const z=1.0+.035*lin(t,T0,8.1);la.style.transform=`scale(${z})`;la.style.opacity=lin(t,T0,T0+.3)*(1-lin(t,7.88,8.05));}
+   else la.style.opacity=0;}
   $("flash").style.opacity=Math.max(win(t,7.85,8.35,.08,.42)*.9,win(t,144.95,145.5,.05,.5));
   {const h=$("head");h.style.opacity=win(t,M.heading,M.heading_end,.4,.5);h.style.transform=`translateY(${20*(1-eo(lin(t,M.heading,M.heading+.6)))}px)`}
   // bug
