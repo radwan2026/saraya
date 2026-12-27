@@ -1,5 +1,11 @@
 [
  {
+  "id": "NAME",
+  "who": "narrator",
+  "nar": true,
+  "tts": "فوازير شكون دارها"
+ },
+ {
   "id": "H",
   "who": "narrator",
   "nar": true,

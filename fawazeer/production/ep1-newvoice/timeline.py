@@ -3,7 +3,7 @@ FPS=25; SR=48000; TOTAL=180.0
 lines={l["id"]:l for l in json.load(open("lines.json"))}
 def load(i):
     w=wave.open(f"audio/{i}.wav"); return np.frombuffer(w.readframes(w.getnframes()),dtype=np.int16).astype(np.float32)/32768
-names=["H","INV","C0","C1","C2","WHO","END"]+[f"L{i}" for i in range(1,13)]
+names=["NAME","H","INV","C0","C1","C2","WHO","END"]+[f"L{i}" for i in range(1,13)]
 aud={i:load(i) for i in names}; dur={i:len(a)/SR for i,a in aud.items()}
 ev=[]
 def say(i,at):
@@ -12,7 +12,7 @@ def say(i,at):
     return at+dur[i]
 M={}
 M["square"]=8.0
-e=say("H",8.4); M["heading"]=8.3; M["heading_end"]=e+0.6
+say("NAME",5.5); e=say("H",8.4); M["heading"]=8.3; M["heading_end"]=e+0.6
 e=say("L1",e+0.7); M["abufatin_in"]=e+0.3
 e=say("L2",e+1.1)
 M["shop"]=max(35.0,e+1.5)

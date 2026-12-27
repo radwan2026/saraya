@@ -16,7 +16,7 @@ html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:C
 #sub{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);width:1120px;background:rgba(12,16,34,.82);border:3px solid #d8a24a;border-radius:22px;padding:22px 40px 26px;color:#fff;font-weight:700;font-size:44px;line-height:1.55;text-align:center;opacity:0;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 #sub .nm{position:absolute;top:-30px;right:40px;padding:4px 26px;border-radius:14px;font-family:Lalezar;font-size:36px;color:#111;line-height:1.4}
 #bug{position:absolute;top:28px;left:34px;display:flex;align-items:center;gap:14px;opacity:0}
-#bug img{width:120px;height:120px;border-radius:20px;-webkit-mask-image:radial-gradient(circle,#000 62%,transparent 72%)}
+#bug img{width:128px;height:128px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.8))}
 #bug span{font-family:Lalezar;font-size:34px;color:#f3d27a;text-shadow:0 3px 8px #000}
 .card{position:absolute;top:70px;left:50%;transform:translateX(-50%);text-align:center;opacity:0;background:linear-gradient(180deg,rgba(90,20,20,.92),rgba(40,8,8,.92));border:4px solid #e2b04f;border-radius:26px;padding:14px 60px 18px;box-shadow:0 12px 50px rgba(0,0,0,.6)}
 .card .k{font-family:Lalezar;font-size:44px;color:#f3d27a}
@@ -40,7 +40,7 @@ html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:C
 #spot{opacity:0}
 #sil{position:absolute;bottom:0;left:40px;height:900px;filter:brightness(0) drop-shadow(0 0 2px rgba(255,220,150,.4));opacity:0}
 #beam{position:absolute;inset:0;opacity:0}
-#logo{position:absolute;left:50%;top:50%;width:620px;height:620px;opacity:0;-webkit-mask-image:radial-gradient(circle,#000 60%,transparent 71%)}
+#logo{position:absolute;left:50%;top:50%;width:620px;height:620px;opacity:0;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.75))}
 .tx{position:absolute;width:100%;text-align:center;color:#fff;opacity:0}
 .dust{position:absolute;width:6px;height:6px;border-radius:50%;background:rgba(255,220,160,.7);filter:blur(1px)}
 #root{position:fixed;left:0;top:0;width:1920px;height:1080px;overflow:hidden;direction:rtl;contain:strict}
@@ -55,7 +55,7 @@ html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:C
   <div class="L" id="spot"></div>
   <img id="sil" src="vis/abufatin/0.webp">
   <div class="big" id="epn" style="top:330px;font-size:120px"></div>
-  <img id="logo" src="img/9.jpg">
+  <img id="logo" src="img/logo_shakoun.png">
 </div>
 <div id="chars"></div>
 <div id="qm">؟</div>
@@ -68,7 +68,7 @@ html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:C
 <div class="tx" id="end1" style="top:770px;font-family:Lalezar;font-size:72px;color:#ffd36b;text-shadow:0 4px 12px #000">الحل غداً في نفس الموعد</div>
 <div class="tx" id="end2" style="top:880px;font-size:44px;font-weight:700;text-shadow:0 3px 10px #000">💬 اكتبوا إجابتكم في التعليقات</div>
 <div class="tx" id="head" style="top:120px;font-family:Lalezar;font-size:64px;color:#ffd36b;text-shadow:0 0 20px rgba(0,0,0,.9),0 4px 10px #000">ساحة الحارة قبيل المغرب</div>
-<div id="bug"><img src="img/9.jpg"><span>الحلقة ١ · سر فانوس العم سليم</span></div>
+<div id="bug"><img src="img/logo_shakoun.png"><span>الحلقة ١ · سر فانوس العم سليم</span></div>
 <div id="sub"><span class="nm"></span><div class="tt"></div></div>
 <div class="L" id="flash"></div>
 <div class="L" id="black"></div>
