@@ -1,5 +1,5 @@
 import io
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import openpyxl
@@ -320,7 +320,7 @@ def test_booking_to_verified_case(signup, admin, elantra):
     cid = start(c, elantra, description="تطلع صفارة أول ما نشغلها", consent_training=True)
     mid = c.ok("POST", f"/api/cases/{cid}/media", data={"kind": "image"}, files={"file": ("x.jpg", jpeg())})["id"]
     drive(c, cid, {"when": "cold"})
-    when = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+    when = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
     b = c.ok("POST", "/api/bookings", json={"business_id": w.business["id"], "case_id": cid, "complaint": "صفير", "preferred_at": when})["id"]
     assert w.ok("GET", "/api/partner/bookings")[0]["case"] is None  # لا تفاصيل بلا موافقة
     w.ok("GET", f"/api/cases/{cid}/media/{mid}", 404)

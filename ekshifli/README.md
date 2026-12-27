@@ -41,6 +41,10 @@ docker compose exec api python -m app.cli remove-demo
 docker compose exec -T db pg_dump -U ekshifli -Fc ekshifli > ekshifli.dump
 ```
 
+## التشغيل على cPanel
+
+لاستضافة فيها Setup Python App وSetup Node.js App وPostgreSQL. الخطوات في [`cpanel/README.md`](cpanel/README.md).
+
 ## التطوير
 
 يحتاج Python 3.13 وNode 22 وPostgreSQL 16 عليه مستخدم وقاعدة باسم `ekshifli` (كلمة المرور نفسها)، وقاعدة `ekshifli_test` للاختبارات.

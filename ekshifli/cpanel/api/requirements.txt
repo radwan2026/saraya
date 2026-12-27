@@ -1,0 +1,11 @@
+# نطاقات بدل أرقام ثابتة، حتى يختار pip ما يناسب إصدار Python في الاستضافة
+a2wsgi>=1.10.10,<2
+fastapi>=0.160,<0.170
+sqlalchemy>=2.0.40,<2.2
+psycopg[binary]>=3.2,<4
+alembic>=1.16,<2
+anthropic>=2.25,<3
+pillow>=11,<14
+openpyxl>=3.1,<4
+numpy>=1.26,<3
+python-multipart>=0.0.20
