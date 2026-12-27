@@ -1,7 +1,7 @@
 import certifi; certifi.where=lambda: "/root/.ccr/ca-bundle.crt"
 import json,asyncio,edge_tts,subprocess,numpy as np,soundfile as sf
 V={"narrator":("ar-LY-OmarNeural","-6%","-4Hz"),"abufatin":("ar-SA-HamedNeural","-8%","-6Hz"),"fahlawi":("ar-EG-ShakirNeural","+6%","+6Hz"),
-   "omar":("ar-AE-HamdanNeural","+4%","+3Hz"),"masoud":("ar-SY-LaithNeural","-6%","-6Hz"),"samir":("ar-KW-FahedNeural","+8%","+14Hz"),"farmer":("ar-IQ-BasselNeural","-6%","-4Hz"),"neighbor":("ar-SY-AmanyNeural","-2%","+0Hz")}
+   "omar":("ar-AE-HamdanNeural","+4%","+3Hz"),"sami":("ar-KW-FahedNeural","+6%","+12Hz"),"masoud":("ar-SY-LaithNeural","-6%","-6Hz"),"samir":("ar-KW-FahedNeural","+8%","+14Hz"),"farmer":("ar-IQ-BasselNeural","-6%","-4Hz"),"neighbor":("ar-SY-AmanyNeural","-2%","+0Hz")}
 words={}
 async def one(l):
   v,r,p=V[l["who"]]
