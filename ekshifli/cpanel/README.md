@@ -10,6 +10,8 @@
 6. **Setup Node.js App:** Mode ‏Production، وApplication root `ekshifli-web`، وURL النطاق نفسه بلا مسار، وStartup file `app.js`، ومتغير `API_URL` بقيمة `https://النطاق`. لا تشغّل NPM Install.
 7. امسح `ADMIN_PASSWORD` من `settings.env`.
 
+نسيت كلمة مرور الإدارة: اكتب `ADMIN_PHONE` وكلمة جديدة في `ADMIN_PASSWORD` داخل `settings.env`، ثم نفّذ `reset_admin.py` من صفحة التطبيق.
+
 للتحديث: ارفع الحزمتين الجديدتين مع الاحتفاظ بملف `settings.env` ومجلد `data`، ثم نفّذ `install.py` وأعد تشغيل التطبيقين.
 
 حدود هذا الوضع: حدود الطلبات تُحسب لكل عملية على حدة، والمهام الدورية (حذف الوسائط والتذكيرات) تعمل ما دام الخادم مستيقظاً، فقد تتأخر إذا لم يزر الموقع أحد.
