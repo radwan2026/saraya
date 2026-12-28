@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
-import { decodeText, detectColumns, parseCsv, readRows } from './csv.js';
+import { decodeText, detectColumns, isPrice, parseCsv, readRows } from './csv.js';
 import { readXlsx } from './xlsx.js';
 
 const wasm = await readFile(fileURLToPath(new URL('../node_modules/zxing-wasm/dist/reader/zxing_reader.wasm', import.meta.url)));
@@ -36,11 +36,14 @@ export function previewFile(buf, { sheet, header, currency }) {
   if (!rows.length) return { sheets, rows: 0, sample: [], titles: [], head: [], header: -1, columns: {}, guessed: [] };
   if (header !== undefined && header >= rows.length) header = undefined;
   const { width, ...found } = detectColumns(rows, { currency, header });
+  const data = rows.slice(found.header + 1);
   const show = (r) => Array.from({ length: width }, (_, i) => (r.pictures?.has(i) && !r.cells[i] ? '[صورة]' : (r.cells[i] ?? '').slice(0, 80)));
   return {
     ...found,
     sheets,
-    rows: rows.length - found.header - 1,
+    rows: data.length,
+    // عدد الصفوف التي في كل عمود منها سعر، ليظهر للمستخدم قبل الحفظ
+    priced: Array.from({ length: width }, (_, i) => data.filter((r) => isPrice(r.cells[i] ?? '', currency)).length),
     titles: found.header >= 0 ? show(rows[found.header]) : Array(width).fill(''),
     // أول الصفوف كما هي، ليختار المستخدم منها صف العناوين
     head: rows.slice(0, 10).map((r, index) => ({ index, line: r.line, text: r.cells.filter((c) => c.trim()).slice(0, 4).join(' | ').slice(0, 80) })),

@@ -237,6 +237,13 @@ export function createHandler({ store, config: base, requireAdmin, demo = false,
           warningCount: warnings.length, warnings: warnings.slice(0, 50),
         };
         if (!products.length) throw new HttpError(400, 'لا يوجد أي منتج صالح، ولم تتغير الأسعار', summary);
+        // سعر واحد لكل المنتجات يعني غالبًا أن العمود المختار ليس عمود السعر
+        const prices = new Map();
+        for (const p of products) prices.set(p.price, (prices.get(p.price) ?? 0) + 1);
+        const [common, times] = [...prices].reduce((a, b) => (b[1] > a[1] ? b : a));
+        if (products.length >= 20 && times / products.length > 0.9 && url.searchParams.get('samePrice') !== '1') {
+          throw new HttpError(409, `${times} من ${products.length} منتج سعرها ${(common / 10 ** config.currencyDecimals).toFixed(config.currencyDecimals)} ${config.currency}. يبدو أن عمود السعر المختار غير صحيح`, { samePrice: true });
+        }
         if (url.searchParams.get('mode') === 'merge') return { ...summary, ...store.mergeCatalog(products, fields) };
         // ملف ناقص يمسح أسعار السوق، فنطلب التأكيد عند انخفاض كبير
         if (products.length < store.products.size / 2 && url.searchParams.get('force') !== '1') {

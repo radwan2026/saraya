@@ -205,6 +205,24 @@ test('أي ملف: يُقترح توزيع الأعمدة ولا يُستورد 
   assert.deepEqual([bare.header, bare.columns], [-1, { barcode: 0, price: 2, name: 1 }]);
 });
 
+test('ملف منظومة كاشير: العلامة الثابتة لا تُقترح سعرًا، والسعر الواحد يحتاج إلى تأكيد', async () => {
+  const { previewFile } = await import('../src/import.js');
+  const row = (i) => `${i},999000${String(i).padStart(4, '0')},منتج رقم ${i},${i % 5 ? 0 : i},${i % 5 ? 0 : i + 1},1,1073`;
+  const file = Buffer.from(['id,item_code,descR,price1,price2,UpdatePriceTag,auto_m', ...Array.from({ length: 40 }, (_, i) => row(i + 1))].join('\n'));
+  const p = previewFile(file, {});
+  assert.deepEqual(p.columns, { barcode: 1, name: 2 });
+  assert.equal(p.priced[4], 8);
+  const admin = { ...auth, 'X-Admin': '1' };
+  const send = (price, extra = '') => post(`/api/admin/import?mode=merge&header=0&columns=${encodeURIComponent(JSON.stringify({ barcode: 1, name: 2, price }))}${extra}`, file, admin);
+  const before = store.products.size;
+  const wrong = await send(5);
+  assert.equal(wrong.status, 409);
+  assert.equal((await wrong.json()).samePrice, true);
+  assert.equal(store.products.size, before);
+  assert.equal((await (await send(4)).json()).added, 8);
+  assert.equal((await send(5, '&samePrice=1')).status, 200);
+});
+
 test('الدمج يحدّث السعر ويحفظ ما ليس في الملف', () => {
   const s = new Store();
   s.replaceCatalog([{ code: '1', name: 'أ', price: 1000, unit: 'kg', category: 'ق', offerPrice: 800 }, { code: '2', name: 'ب', price: 5, unit: 'piece' }]);

@@ -1,9 +1,9 @@
 import { checkDigitOk, cleanCode, codeKey, latinDigits, parsePrice } from './codes.js';
 
 const HEADERS = {
-  barcode: ['barcode', 'bar code', 'code', 'ean', 'ean13', 'upc', 'gtin', 'الباركود', 'باركود', 'رقم الباركود', 'كود الصنف', 'كود المنتج', 'رقم المنتج', 'رمز المنتج', 'الكود', 'كود', 'رقم الصنف'],
+  barcode: ['barcode', 'bar code', 'code', 'ean', 'ean13', 'upc', 'gtin', 'item_code', 'item code', 'الباركود', 'باركود', 'رقم الباركود', 'كود الصنف', 'كود المنتج', 'رقم المنتج', 'رمز المنتج', 'الكود', 'كود', 'رقم الصنف'],
   barcodeImage: ['صورة الباركود', 'صورة باركود'],
-  name: ['name', 'product', 'product name', 'item', 'item name', 'description', 'الاسم', 'اسم', 'اسم الصنف', 'الصنف', 'اسم المنتج', 'المنتج', 'اسم المادة', 'البيان'],
+  name: ['name', 'product', 'product name', 'item', 'item name', 'description', 'descr', 'الاسم', 'اسم', 'اسم الصنف', 'الصنف', 'اسم المنتج', 'المنتج', 'اسم المادة', 'البيان'],
   price: ['price', 'selling price', 'sale price', 'retail price', 'unit price', 'السعر', 'سعر البيع', 'سعر', 'سعر المنتج', 'سعر القطعة', 'سعر التجزئة', 'سعر المستهلك'],
   offerPrice: ['offer_price', 'offer price', 'سعر العرض', 'السعر بعد الخصم'],
   offerUntil: ['offer_until', 'نهاية العرض'],
@@ -15,7 +15,7 @@ const HEADERS = {
 export const FIELDS = Object.keys(HEADERS);
 const REQUIRED = { barcode: 'الباركود', name: 'اسم المنتج', price: 'السعر' };
 // أعمدة رقمية ليست سعر البيع، فلا نقترحها سعرًا
-const NOT_PRICE = /شراء|تكلفة|جملة|كمية|رصيد|مخزون|عدد|رقم|ضريبة|cost|wholesale|qty|quantity|stock|id|no\b|#|tax|^[مت]\.?$/i;
+const NOT_PRICE = /شراء|تكلفة|جملة|كمية|رصيد|مخزون|عدد|رقم|ضريبة|cost|wholesale|qty|quantity|stock|id|no\b|#|tax|tag|flag|date|_xp|expir|auto|تاريخ|صلاحية|^[مت]\.?$/i;
 const CURRENCIES = ['دينار', 'دينار ليبي', 'د.ل', 'د.ل.', 'lyd'];
 const YES = ['نعم', 'yes', '1', 'true'];
 const KG = ['kg', 'كجم', 'كغ', 'كغم', 'كيلو', 'كيلوغرام', 'كيلوجرام'];
@@ -86,7 +86,7 @@ function stripCurrency(raw, currency) {
 
 const normalize = (h) => (h ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-function isPrice(raw, currency) {
+export function isPrice(raw, currency) {
   try {
     return parsePrice(stripCurrency(raw, currency), 3) > 0;
   } catch {
@@ -131,11 +131,16 @@ export function detectColumns(rows, { currency, header } = {}) {
       pictures: sample.filter((r) => r.pictures?.has(i)).length,
       codes: share((v) => checkDigitOk(cleanCode(v) ?? '')),
       // عمود الترقيم 1، 2، 3 ليس سعرًا
+      // قيمة واحدة مكررة علامة في برنامج المحل، لا سعر
+      constant: values.length >= 20 && new Set(values).size === 1,
       serial: values.length > 1 && values.every((v, n) => !n || Number(v) === Number(values[n - 1]) + 1),
       prices: share((v) => isPrice(v, currency)),
       words: share((v) => /\p{L}{2}/u.test(v) && !isPrice(v, currency)) * new Set(values).size,
     };
   });
+  // إن وُجد عمود اسمه سعر فلا نقترح غيره: نترك الاختيار للمستخدم بدل سعر خاطئ
+  const saysPrice = (c) => /سعر|price/.test(c.title) && !NOT_PRICE.test(c.title);
+  const named = stats.some(saysPrice);
   const guess = (field, score) => {
     if (columns[field] !== undefined) return;
     const used = Object.values(columns);
@@ -146,7 +151,7 @@ export function detectColumns(rows, { currency, header } = {}) {
     }
   };
   if (columns.barcodeImage === undefined) guess('barcode', (c) => (c.codes > 0.5 ? c.codes : c.pictures > sample.length / 2 ? 0.4 : 0));
-  guess('price', (c) => (c.prices > 0.7 && c.codes < 0.5 && !c.serial && !NOT_PRICE.test(c.title) ? c.prices + (/سعر|price/.test(c.title) ? 1 : 0) : 0));
+  guess('price', (c) => (c.prices > 0.7 && c.codes < 0.5 && !c.serial && !c.constant && !NOT_PRICE.test(c.title) && (!named || saysPrice(c)) ? c.prices : 0));
   guess('name', (c) => c.words);
   return { header, columns, guessed, width };
 }

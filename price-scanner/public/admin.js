@@ -309,11 +309,19 @@ async function loadPreview(params = {}) {
     const tr = body.insertRow();
     for (const c of row) tr.insertCell().textContent = c;
   }
-  const paint = () => head.querySelectorAll('select').forEach((s, i) => {
-    for (const row of t.rows) row.cells[i]?.classList.toggle('used', Boolean(s.value));
-  });
+  const paint = () => {
+    $('price-note').textContent = '';
+    head.querySelectorAll('select').forEach((s, i) => {
+      for (const row of t.rows) row.cells[i]?.classList.toggle('used', Boolean(s.value));
+      if (s.value !== 'price') return;
+      $('mapping-error').textContent = '';
+      const without = preview.rows - preview.priced[i];
+      $('price-note').textContent = `في عمود السعر المختار سعر لـ ${preview.priced[i]} منتج من ${preview.rows}.${without ? ` الباقي (${without}) لن يُحفظ.` : ''}`;
+    });
+  };
   paint();
   $('preview').replaceChildren(t);
+  if (preview.columns.price === undefined) $('mapping-error').textContent = 'اختر عمود سعر البيع للزبون، فلم نتعرف عليه بثقة.';
 }
 
 function pickFile(f) {
@@ -356,7 +364,11 @@ $('mapping').onsubmit = async (e) => {
   $('do-import').disabled = true;
   $('do-import').textContent = 'جارٍ الحفظ…';
   try {
-    const r = await api(`import?${query}`, file);
+    const r = await api(`import?${query}`, file).catch((err) => {
+      if (!err.data?.samePrice || !confirm(`${err.message}.\n\nهل كل منتجاتك بهذا السعر فعلًا؟`)) throw err;
+      query.set('samePrice', '1');
+      return api(`import?${query}`, file);
+    });
     const done = mode === 'merge' ? `أُضيف ${r.added} منتج، وحُدّث ${r.updated}` : `حُفظ ${r.imported} منتج`;
     importMessage(`${done}. يمكن للمتسوق مسحها الآن.${r.errorCount ? ` لم تُحفظ ${r.errorCount} من الصفوف:` : ''}`, false, r);
     $('import-result').append(el('div', { className: 'row' },
