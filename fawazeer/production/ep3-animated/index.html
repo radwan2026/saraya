@@ -54,7 +54,7 @@ html,body{width:1920px;height:1080px;overflow:clip;background:#000;font-family:C
 <div class="L" id="sky"></div>
 <div class="L" id="glows"></div>
 <div class="L" id="dusts"></div>
-<div class="bg" id="bgCafe"><img src="vis/cafe3/0.webp" style="transform-origin:770px 380px"></div>
+<div class="bg" id="bgCafe"><img src="vis/cafe3b/0.webp" style="transform-origin:770px 380px"></div>
 <div class="L" id="vig"></div>
 <div class="L" id="intro">
   <div class="L" id="spot"></div>
@@ -160,7 +160,7 @@ function render(t){window.__dec=[];
   $("bgShop").style.opacity=shop;
   {const cv=Math.min(lin(t,M.abufatin_in-.5,M.abufatin_in+.1),1-lin(t,M.shop-.6,M.shop));const ce=$("bgCafe"),ci=ce.firstChild;ce.style.opacity=cv;
    ci.style.transform=`scale(${1+.1*eio(lin(t,M.abufatin_in-.5,M.shop))})`;
-   if(cv>0){const l=lineAt(t);const sp=l&&l.who=="abufatin"&&!l.vo&&t>=l.t0-.1&&t<=l.t1+.2;setSrc(ci,`vis/cafe3/${sp?visAt(l,t):0}.webp`)}}
+   if(cv>0){const l=lineAt(t);const sp=l&&l.who=="abufatin"&&!l.vo&&t>=l.t0-.1&&t<=l.t1+.2;setSrc(ci,`vis/cafe3b/${sp?visAt(l,t):0}.webp`)}}
   const sqi=$("bgSquare").firstChild, shi=$("shopW");
   if(t<M.shop) sqi.style.transform=`scale(${1.04+.08*lin(t,8,M.shop)}) translate(${-20*lin(t,8,M.shop)}px,${-10*lin(t,8,M.shop)}px)`;
   else sqi.style.transform=`scale(${1.12-.06*lin(t,165,180)}) translate(-40px,-6px)`;
