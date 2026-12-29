@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>منصة إشاراتي</title>
-<meta name="claude:search" content="أداة عربية تحوّل النص أو الصوت أو الفيديو إلى تهجئة بالأصابع من لغة الإشارة العربية وتصدّرها فيديو MP4. يكتب المستخدم نصاً أو يرفع ملفاً، يراجع الجمل، يعاين الإشارات، يقص المقاطع على شريط مونتاج، ويضيف إشارات كلماته إلى قاموس خاص. Isharati, Arabic sign language fingerspelling video maker. كحلي وتركوازي على أبيض.">
+<meta name="claude:search" content="أداة عربية تحوّل النص أو الصوت أو الفيديو إلى تهجئة بالأصابع من لغة الإشارة العربية وتصدّرها فيديو MP4. يكتب المستخدم نصاً أو يرفع ملفاً، يراجع الجمل، يعاين الإشارات، يلخّص الكلام إلى كلمات إشارة تؤديها شخصية كرتونية مع نص مكتوب، ويقص المقاطع على شريط مونتاج، ويضيف إشارات كلماته إلى قاموس خاص. Isharati, Arabic sign language fingerspelling video maker. كحلي وتركوازي على أبيض.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -11,7 +11,7 @@
 <body>
 <header>
   <img src="mark.png" alt="" width="66" height="61">
-  <div><h1>منصة إشاراتي</h1><p>حوّل النص والصوت والفيديو إلى إشارة، ثم صدّرها فيديو.</p></div>
+  <div><h1>منصة إشاراتي</h1><p>اجعل أي فيديو أو مقطع صوتي مفهوماً للصم، بالإشارة والنص المكتوب.</p></div>
 </header>
 
 <main>
@@ -36,8 +36,17 @@
       <button id="clear" type="button">إزالة الملف</button>
     </div>
     <p class="status" id="asrStatus" role="status"></p>
+    <div id="aiBox" hidden>
+      <div class="row">
+        <button id="gloss" type="button" class="strong">تصحيح النص وتلخيصه إلى إشارات</button>
+        <button id="scene" type="button">وصف مشاهد الفيديو</button>
+        <button id="aiUndo" type="button" hidden>تراجع</button>
+      </div>
+      <p class="hint">يرسل الأول النص، والثاني لقطات من الفيديو، إلى Claude بعد موافقتك.</p>
+      <p class="status" id="aiStatus" role="status"></p>
+    </div>
 
-    <label for="script">النص، كل جملة في سطر</label>
+    <label for="script">النص، كل جملة في سطر. ما بعد العلامة | هو كلمات الإشارة، وما بين [ ] وصف مشهد.</label>
     <textarea id="script" rows="6" dir="rtl">السلام عليكم
 أهلا بكم في منصة إشاراتي</textarea>
     <p class="status" id="note" role="status"></p>
@@ -52,6 +61,10 @@
         <select id="size"><option value="720x1280">طولي 9:16</option><option value="1280x720">عرضي 16:9</option><option value="1080x1080">مربع 1:1</option></select></label>
       <label>موضع المترجم
         <select id="side"><option value="right">أسفل اليمين</option><option value="left">أسفل اليسار</option></select></label>
+      <label>توقيت الإشارة
+        <select id="pace"><option value="keep">سرعة الأصل، بأهم الكلمات</option><option value="hold">كل الكلمات، مع إيقاف المشهد</option></select></label>
+      <label>النص المكتوب
+        <select id="captions"><option value="on">ظاهر</option><option value="off">مخفي</option></select></label>
       <label>سرعة التهجئة: <span id="rateOut">3</span> حروف في الثانية
         <input id="rate" type="range" min="1" max="6" step="0.5" value="3"></label>
     </div>

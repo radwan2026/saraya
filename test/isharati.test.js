@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { LETTERS, spell, toWords, numberWords, parseScript, buildTimeline, at, wordKey, stamp, splitCut, trimCut, toOutput } from '../isharati/core.js';
+import { LETTERS, spell, toWords, numberWords, parseScript, buildTimeline, at, wordKey, stamp, splitCut, trimCut, toOutput, formatLine, fitWords } from '../isharati/core.js';
 import { STARTER, termFromFile, withAliases } from '../isharati/starter.js';
 import { WRIST, frameAt } from '../isharati/avatar.js';
 import { fillGaps, normalize } from '../isharati/motion.js';
@@ -108,4 +108,24 @@ test('الحركة: الفجوة القصيرة تُملأ والطويلة تب
   const f = frameAt({ fps: 10, frames: [fr(0), fr(1)] }, 0.05);
   assert.equal(f.p[0][0], 0.5); assert.equal(f.r, null);
   assert.equal(normalize([{ pose: null }], 15), null);
+});
+test('سطر النص: كلمات الإشارة والمشهد ذهاباً وإياباً', () => {
+  for (const l of ['0:03.0 نص كامل | نص', '0:04.5 [إمام على المنبر] | إمام', 'كلام فقط', '0:01.0 كلام | ']) assert.equal(formatLine(parseScript(l)[0]).trim(), l.trim());
+});
+test('سرعة الأصل: المدة لا تتغير، والقاموس يتقدم على التهجئة', () => {
+  const dict = new Map([[wordKey('شكرا'), { dur: 1 }]]);
+  const tl = buildTimeline([{ start: 0, text: 'النص الكامل المكتوب', sign: 'مستشفى كبيرة شكرا' }], { rate: 3, duration: 3, dict, hold: false });
+  assert.equal(tl.duration, 3);
+  assert.deepEqual([tl.shown, tl.total], [1, 3]);
+  assert.ok(tl.pieces[0].signs[0].word.clip);
+  assert.equal(tl.pieces[0].text, 'النص الكامل المكتوب');
+  assert.equal(fitWords(toWords('اب جد').words, 10, 3).length, 2);
+});
+test('المشاهد تظهر بجانب الكلام، وتصير هي النص حين لا كلام', () => {
+  const sc = { start: 2, text: 'منبر', sign: 'إمام', scene: true };
+  const tl = buildTimeline([{ start: 0, text: 'كلام' }, sc], { duration: 20, hold: false });
+  assert.equal(tl.pieces.length, 1);
+  assert.equal(at(tl, 3).scene.text, 'منبر'); assert.equal(at(tl, 9).scene, null);
+  const only = buildTimeline([sc], { duration: 20, hold: false });
+  assert.equal(only.pieces[1].text, 'منبر'); assert.equal(only.pieces[1].signs[0].word.text, 'إمام');
 });

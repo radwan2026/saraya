@@ -1,9 +1,10 @@
-import { LETTERS, wordKey, parseScript, buildTimeline, at, stamp, toOutput } from './core.js';
+import { LETTERS, wordKey, parseScript, buildTimeline, at, stamp, toOutput, formatLine } from './core.js';
 import { draw } from './render.js';
 import { exportVideo, seek } from './export.js';
 import { createEditor } from './editor.js';
 import { STARTER, termFromFile, withAliases } from './starter.js';
 import { capture } from './motion.js';
+import { helper, gloss, scenes, reason } from './understand.js';
 import { makeZip, readZip } from './zip.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +12,7 @@ const ctx = $('view').getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const assets = { letters: {}, hands: {}, clips: new Map(), mark: null };
 const media = { file: null, audio: null, video: null, url: null, duration: 0 };
+const signs = new Map();
 let editor, tl, now = 0, playing = false, busy = false, source = null, audioCtx = null, saved = null;
 
 const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
@@ -22,19 +24,21 @@ function size() {
   const k = Math.min(1, 1280 / Math.max(media.video.videoWidth, media.video.videoHeight));
   return [media.video.videoWidth, media.video.videoHeight].map((n) => Math.max(2, Math.round((n * k) / 2) * 2));
 }
-const options = () => ({ mode: $('mode').value, side: $('side').value, assets, video: media.video, still, who: $('who').value });
+const options = () => ({ mode: $('mode').value, side: $('side').value, assets, video: media.video, still, who: $('who').value, captions: $('captions').value === 'on' });
 function rebuild() {
-  tl = buildTimeline(parseScript($('script').value), { rate: +$('rate').value, duration: media.duration, dict: assets.clips, cuts: media.duration ? editor.cuts : null });
+  tl = buildTimeline(parseScript($('script').value), { rate: +$('rate').value, duration: media.duration, dict: assets.clips, cuts: media.duration ? editor.cuts : null, hold: $('pace').value === 'hold' });
   const [W, H] = size();
   if ($('view').width !== W || $('view').height !== H) { $('view').width = W; $('view').height = H; }
   say('rateOut', $('rate').value);
   $('seek').max = tl.duration || 1;
   now = Math.min(now, tl.duration);
-  $('export').disabled = busy || !tl.pieces.some((p) => p.signs.length);
+  $('export').disabled = busy || !tl.pieces.some((p) => p.text);
+  $('pace').disabled = !media.duration;
   $('size').disabled = $('mode').value === 'pip';
   $('side').disabled = $('mode').value !== 'pip';
   const parts = [`مدة الفيديو الناتج ${stamp(tl.duration)}`];
   if (media.duration && tl.duration > tl.pieces.reduce((a, p) => a + p.src1 - p.src0, 0) + 0.5) parts.push('أطول من المقطع لأنه يتوقف حتى تكتمل الإشارات');
+  if (tl.shown < tl.total) parts.push(`يتسع الوقت لإشارات ${tl.shown} من ${tl.total} كلمة${$('captions').value === 'on' ? '، والباقي في النص المكتوب' : ''}`);
   if (tl.skipped.length) parts.push(`كلمات بلا إشارة، اكتبها بحروف عربية: ${tl.skipped.join('، ')}`);
   say('note', `${parts.join('. ')}.`);
   if (media.duration) editor.render(parseScript($('script').value));
@@ -113,7 +117,7 @@ function clearMedia() {
 async function openFile(file) {
   if (!file || busy) return;
   if (/\.(srt|vtt|txt)$/i.test(file.name)) {
-    $('script').value = parseScript(await file.text()).map((s) => (s.start == null ? s.text : `${stamp(s.start)} ${s.text}`)).join('\n');
+    $('script').value = parseScript(await file.text()).map(formatLine).join('\n');
     say('asrStatus', `أُدرج النص من ${file.name}`);
     return rebuild();
   }
@@ -124,8 +128,9 @@ async function openFile(file) {
     try { const v = await makeVideo(file); if (v.videoWidth) media.video = v; } catch { /* صوت فقط */ }
     if (!media.audio && !media.video) throw new Error('لم يتعرّف المتصفح على صيغة الملف. جرّب MP4 أو MP3 أو WAV.');
     media.file = file; media.duration = media.video?.duration || media.audio.duration;
-    $('mediaRow').hidden = $('edit').hidden = false; editor.open(media); $('listen').disabled = !media.audio;
+    $('mediaRow').hidden = $('edit').hidden = false; editor.open(media); $('listen').disabled = !media.audio; $('scene').hidden = !media.video;
     if (media.video) { $('mode').options[1].disabled = false; $('mode').value = 'pip'; }
+    if ($('script').value === $('script').defaultValue) $('script').value = '';
     say('asrStatus', media.audio ? 'الملف جاهز. فرّغ الكلام تلقائياً، أو اكتب النص بنفسك مع وقت كل جملة، مثل: 0:03 مرحبا' : 'لا يوجد صوت في هذا الفيديو. اكتب النص بنفسك.');
   } catch (e) { clearMedia(); say('asrStatus', e.message); }
   now = 0; rebuild();
@@ -149,11 +154,46 @@ async function listen() {
     if (file !== media.file) return;
     if (!data.lines.length) return say('asrStatus', 'لم نجد كلاماً واضحاً في الملف.');
     $('script').value = data.lines.map((l) => `${stamp(l.start)} ${l.text}`).join('\n');
-    say('asrStatus', 'اكتمل التفريغ. راجع النص وصحّحه قبل التصدير، فالتفريغ التلقائي يخطئ.');
+    say('asrStatus', `اكتمل التفريغ. راجع النص وصحّحه، وبخاصة الآيات والأحاديث، فالتفريغ التلقائي يخطئ.${$('aiBox').hidden ? '' : ' ثم لخّص المعنى إلى إشارات.'}`);
     rebuild();
   };
   worker.postMessage(pcm, [pcm.buffer]);
 }
+
+// ---------- المعنى والمشاهد ----------
+async function assist(button, work) {
+  if (busy) return;
+  stop(); busy = true; $('export').disabled = true;
+  const locked = [$('gloss'), $('scene'), $('script'), $('listen'), $('clear'), $('file')].filter((e) => !e.disabled);
+  locked.forEach((e) => { e.disabled = true; });
+  let done;
+  const before = $('script').value;
+  try { done = await work((m) => say('aiStatus', m)); } catch (e) { done = `${reason(e)}.`; }
+  busy = false; locked.forEach((e) => { e.disabled = false; });
+  if ($('script').value !== before) { $('aiUndo').hidden = false; $('aiUndo').onclick = () => { $('script').value = before; $('aiUndo').hidden = true; say('aiStatus', 'عاد النص كما كان.'); remember(); stop(); rebuild(); }; }
+  now = 0; rebuild(); say('aiStatus', done);
+}
+const terms = () => [...signs.values()].map((c) => c.term);
+$('gloss').onclick = () => assist($('gloss'), async (tell) => {
+  const all = parseScript($('script').value), lines = all.filter((l) => !l.scene);
+  if (!lines.length) return 'فرّغ الكلام أو اكتب النص أولاً.';
+  const plan = buildTimeline(lines, { duration: media.duration }).pieces.filter((p) => p.text);
+  const seconds = lines.map((_, i) => (media.duration ? Math.max(1, plan.filter((p) => p.text === lines[i].text).reduce((a, p) => a + p.src1 - p.src0, 0)) : 6));
+  const { signs: got, fixes, quran } = await gloss(lines, seconds, terms(), +$('rate').value, tell);
+  got.forEach((v, i) => { lines[i].sign = v; }); fixes.forEach((v, i) => { lines[i].text = v; });
+  $('script').value = all.map(formatLine).join('\n'); remember();
+  const ok = `لُخّص ${got.size} من ${lines.length} سطر، وصُحّح إملاء ${fixes.size}. راجع النص وكلمات الإشارة بعد العلامة |`;
+  return quran.length ? `${ok}. دقّق هذه الأسطر من المصدر، فهي آيات أو أحاديث: ${quran.map((i) => (lines[i].start == null ? i + 1 : stamp(lines[i].start))).join('، ')}.` : `${ok}.`;
+});
+$('scene').onclick = () => assist($('scene'), async (tell) => {
+  const found = await scenes(media.video, editor.cuts, terms(), tell);
+  if (!found.length) return 'لم نجد مشاهد تحتاج إلى وصف.';
+  const rest = media.file && $('script').value.trim() ? parseScript($('script').value).filter((l) => !l.scene) : [];
+  const timed = rest.some((l) => l.start != null) ? rest : [];
+  $('script').value = [...timed, ...found].sort((a, b) => (a.start ?? 0) - (b.start ?? 0)).map(formatLine).join('\n');
+  return `أُضيف وصف ${found.length} من المشاهد. راجعه قبل التصدير.`;
+});
+helper().then((s) => { $('aiBox').hidden = !s; });
 
 // ---------- التصدير ----------
 async function run() {
@@ -162,7 +202,7 @@ async function run() {
   const [W, H] = size(), locked = [...document.querySelectorAll('.work select,.work input,.work textarea,.dict button,.dict input,.edit button,.edit input,.starter button,#letters button,#clear,#seek')].filter((e) => !e.disabled);
   locked.forEach((e) => { e.disabled = true; });
   try {
-    const { blob, silent } = await exportVideo({ tl, W, H, opts: { ...options(), still: false }, audio: media.audio, onProgress: (p) => { $('bar').value = p; } });
+    const { blob, silent } = await exportVideo({ tl, W, H, opts: { ...options(), still: false }, audio: media.audio, file: media.file, onProgress: (p) => { $('bar').value = p; } });
     if (saved) URL.revokeObjectURL($('out').src);
     saved = blob; $('out').src = URL.createObjectURL(blob); $('result').hidden = false;
     say('exportStatus', `الفيديو جاهز، ${(blob.size / 1e6).toFixed(1)} م.ب${silent ? '. هذا المتصفح لا يرمّز الصوت، فالفيديو صامت' : ''}.`);
@@ -193,7 +233,6 @@ const db = new Promise((ok) => {
   } catch { ok(null); }
 });
 const store = async (mode, fn) => { const d = await db; if (!d) return null; return new Promise((ok, no) => { const r = fn(d.transaction('signs', mode).objectStore('signs')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
-const signs = new Map();
 async function addClip({ key, term, blob, motion }) {
   let el, dur;
   if (blob.type.startsWith('image/')) { el = await load(URL.createObjectURL(blob)); dur = 1.5; }
@@ -296,7 +335,7 @@ $('letters').innerHTML = Object.entries(LETTERS).map(([l, f]) => `<button type="
 $('letters').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('script').value += b.dataset.l; remember(); rebuild(); } };
 const remember = () => { if (!media.file) try { localStorage.setItem('isharati-text', $('script').value); } catch { /* غير متاح */ } };
 $('script').oninput = () => { stop(); remember(); rebuild(); };
-for (const id of ['mode', 'size', 'side', 'rate']) $(id).oninput = () => { stop(); rebuild(); };
+for (const id of ['mode', 'size', 'side', 'rate', 'pace', 'captions']) $(id).oninput = () => { stop(); rebuild(); };
 $('seek').oninput = () => { stop(); now = +$('seek').value; paint(); };
 $('play').onclick = play; $('listen').onclick = listen; $('export').onclick = run; $('save').onclick = save;
 $('clear').onclick = () => { clearMedia(); now = 0; rebuild(); };
@@ -306,7 +345,7 @@ $('drop').ondragleave = () => $('drop').classList.remove('over');
 $('drop').ondrop = (e) => { e.preventDefault(); $('drop').classList.remove('over'); openFile(e.dataTransfer.files[0]); };
 
 const setLines = (lines) => {
-  $('script').value = lines.map((l) => `${stamp(l.start)} ${l.text}`).join('\n');
+  $('script').value = lines.map(formatLine).join('\n');
   stop(); rebuild();
 };
 editor = createEditor({

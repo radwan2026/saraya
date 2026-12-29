@@ -1,5 +1,5 @@
 // شريط المونتاج: يعرض المصدر كاملاً، وعليه المقاطع المحفوظة وجمل الإشارة.
-import { splitCut, trimCut, stamp } from './core.js';
+import { formatLine, splitCut, trimCut, stamp } from './core.js';
 const $ = (id) => document.getElementById(id);
 
 export function createEditor({ isBusy, getLines, setLines, onSeek, onCuts }) {
@@ -40,11 +40,11 @@ export function createEditor({ isBusy, getLines, setLines, onSeek, onCuts }) {
     clips(); buttons();
     // الأوقات الناقصة تُملأ بالطريقة نفسها التي يعمل بها الخط الزمني.
     let last = 0, c = 0;
-    const none = lines.every((l) => l.start == null), total = lines.reduce((a, l) => a + l.text.length, 0) || 1;
-    shown = lines.map((l) => { const start = none ? (c / total) * dur : (last = l.start ?? last); c += l.text.length; return { ...l, start }; })
+    const none = lines.every((l) => l.scene || l.start == null), total = lines.reduce((a, l) => a + l.text.length, 0) || 1;
+    shown = lines.map((l) => { const start = l.scene && l.start != null ? l.start : none ? (c / total) * dur : (last = l.start ?? last); c += l.text.length; return { ...l, start }; })
       .sort((a, b) => a.start - b.start);
     $('lines').replaceChildren(...shown.filter((l) => l.start < dur).map((l, i, all) => {
-      const s = document.createElement('span'); s.textContent = l.text; s.title = `${stamp(l.start)} ${l.text}`; s.dataset.i = i;
+      const s = document.createElement('span'); s.textContent = l.text; s.title = formatLine(l); if (l.scene) s.className = 'scene'; s.dataset.i = i;
       s.style.left = pct(l.start); s.style.width = pct((all[i + 1]?.start ?? dur) - l.start); return s;
     }));
   }

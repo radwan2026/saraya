@@ -74,18 +74,33 @@ export function parseScript(text) {
   }
   if (srt.length) return srt;
   return text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-    const m = l.match(/^([\d٠-٩]{1,3}(?::[\d٠-٩]{1,2}){1,2}(?:[.,][\d٠-٩]+)?)\s+(.*)$/);
-    return m ? { start: secs(m[1]), text: m[2] } : { start: null, text: l };
+    const m = l.match(/^([\d٠-٩]{1,3}(?::[\d٠-٩]{1,2}){1,2}(?:[.,][\d٠-٩]+)?)\s+(.*)$/), body = m ? m[2] : l;
+    const [caption, sign] = body.split(/\s*\|\s*/), scene = caption.match(/^\[(.+)\]$/);
+    return { start: m ? secs(m[1]) : null, text: scene ? scene[1].trim() : caption, ...(sign !== undefined && { sign }), ...(scene && { scene: true }) };
   });
+}
+/** عكس parseScript: «الوقت النص | كلمات الإشارة»، والمشهد بين قوسين معقوفين. */
+export const formatLine = (l) => `${l.start == null ? '' : `${stamp(l.start)} `}${l.scene ? `[${l.text}]` : l.text}${l.sign === undefined ? '' : ` | ${l.sign}`}`;
+
+const GAP = 0.35;
+const cost = (w, rate) => (w.clip ? w.dur : w.letters.length / rate) + GAP;
+/** يختار ما يتسع له الوقت: إشارات القاموس أولاً، ثم التهجئة، مع حفظ ترتيب الكلام. */
+export function fitWords(words, budget, rate) {
+  const keep = new Set();
+  let left = budget + GAP;
+  for (const clips of [true, false]) words.forEach((w, i) => { const c = cost(w, rate); if (!!w.clip === clips && c <= left) { keep.add(i); left -= c; } });
+  return words.filter((_, i) => keep.has(i));
 }
 
 /**
  * الخط الزمني. التهجئة أبطأ من الكلام، لذا يتوقف المصدر عند نهاية كل جملة حتى تكتمل إشاراتها.
  * يعيد pieces: { t0, t1, src0, src1, text, signs: [{ t0, t1, word, letter }] }
  */
-export function buildTimeline(script, { rate = 3, duration = 0, dict, cuts = null } = {}) {
-  const gap = 0.35, pieces = [], skipped = [];
-  let segs = script;
+export function buildTimeline(script, { rate = 3, duration = 0, dict, cuts = null, hold = true } = {}) {
+  const gap = GAP, pieces = [], skipped = [], speech = script.filter((s) => !s.scene);
+  // المشاهد تُكتب أعلى الفيديو بجانب الكلام؛ وإن لم يوجد كلام صارت هي النص والإشارة.
+  const scenes = duration && speech.length ? script.filter((s) => s.scene && s.start != null) : [];
+  let segs = scenes.length ? speech : script, total = 0, shown = 0;
   if (duration) {
     // نرتّب الأوقات؛ وما لا وقت له يُوزَّع على المدة بحسب طول النص.
     if (segs.every((s) => s.start == null)) {
@@ -100,25 +115,27 @@ export function buildTimeline(script, { rate = 3, duration = 0, dict, cuts = nul
     if (!segs.length || segs[0].start > 0) segs = [{ start: 0, text: '' }, ...segs];
   }
   // كل جملة تغطي المصدر حتى بداية التالية؛ والقص يُبقي تقاطعها مع المقاطع المحفوظة فقط.
-  const spans = segs.map((s, i) => ({ text: s.text, a: s.start ?? 0, b: duration ? segs[i + 1]?.start ?? duration : 0, done: false }));
+  const spans = segs.map((s, i) => ({ text: s.text, sign: s.sign ?? s.text, a: s.start ?? 0, b: duration ? segs[i + 1]?.start ?? duration : 0, done: false }));
   const parts = !duration ? spans.map((s) => ({ s, a: 0, b: 0 }))
     : (cuts || [{ a: 0, b: duration }]).flatMap((k) => spans.map((s) => ({ s, a: Math.max(s.a, k.a), b: Math.min(s.b, k.b) })).filter((x) => x.b - x.a > 0.01));
   let t = 0;
   for (const { s, a, b } of parts) {
-    const { words, skipped: sk } = s.done ? { words: [], skipped: [] } : toWords(s.text, dict);
+    const { words, skipped: sk } = s.done ? { words: [], skipped: [] } : toWords(s.sign, dict);
     s.done = true;
     skipped.push(...sk);
     const piece = { t0: t, src0: a, src1: b, text: s.text, signs: [] };
+    const chosen = duration && !hold ? fitWords(words, b - a, rate) : words;
+    total += words.length; shown += chosen.length;
     let c = t;
-    for (const word of words) {
+    for (const word of chosen) {
       if (word.clip) { piece.signs.push({ t0: c, t1: (c += word.dur), word, letter: -1 }); }
       else word.letters.forEach((_, k) => piece.signs.push({ t0: c, t1: (c += 1 / rate), word, letter: k }));
       c += gap;
     }
-    piece.t1 = t = Math.max(c, t + b - a);
+    piece.t1 = t = duration && !hold ? t + b - a : Math.max(c, t + b - a);
     pieces.push(piece);
   }
-  return { pieces, duration: t, skipped: [...new Set(skipped)] };
+  return { pieces, scenes, duration: t, total, shown, skipped: [...new Set(skipped)] };
 }
 
 export function at(tl, t) {
@@ -126,7 +143,8 @@ export function at(tl, t) {
   if (!piece) return {};
   let sign = piece.signs.find((s) => t < s.t1) || null;
   if (sign && t < sign.t0) sign = { ...sign, waiting: true };
-  return { piece, sign, src: Math.min(piece.src0 + Math.max(0, t - piece.t0), piece.src1) };
+  const src = Math.min(piece.src0 + Math.max(0, t - piece.t0), piece.src1);
+  return { piece, sign, src, scene: tl.scenes.findLast((s) => src >= s.start && src < s.start + 6) || null };
 }
 
 /** موضع لحظة من المصدر في الفيديو الناتج؛ والمحذوفة تنتقل إلى أول مقطع باقٍ بعدها. */

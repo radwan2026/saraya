@@ -4,6 +4,28 @@ import { at } from './core.js';
 import { draw } from './render.js';
 
 const FPS = 25, RATE = 48000;
+// انتظار لا يبطئه المتصفح حين تكون الصفحة في الخلفية، بخلاف setTimeout.
+const breathe = () => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
+const drained = (enc) => new Promise((ok) => { enc.addEventListener('dequeue', ok, { once: true }); });
+
+/** يقرأ إطارات المصدر بالتتابع، وهو أسرع كثيراً من القفز داخل عنصر الفيديو. يعيد null إن لم يدعم المتصفح الصيغة. */
+async function frameReader(file, times) {
+  try {
+    const { Input, BlobSource, ALL_FORMATS, VideoSampleSink } = await import('./vendor/mediabunny.min.mjs');
+    const track = await new Input({ source: new BlobSource(file), formats: ALL_FORMATS }).getPrimaryVideoTrack();
+    if (!track || !(await track.canDecode())) return null;
+    const first = await track.getFirstTimestamp(), it = new VideoSampleSink(track).samplesAtTimestamps(times.map((t) => Math.max(t, first)));
+    let last = null;
+    return {
+      async next() {
+        const { value } = await it.next();
+        if (value) { last?.close(); last = value; }
+        return last && { sample: last, videoWidth: last.displayWidth, videoHeight: last.displayHeight };
+      },
+      async close() { last?.close(); await it.return?.(); },
+    };
+  } catch { return null; }
+}
 
 export function seek(el, time) {
   return new Promise((ok) => {
@@ -33,7 +55,7 @@ async function pickAudio() {
   return null;
 }
 
-export async function exportVideo({ tl, W, H, opts, audio, onProgress }) {
+export async function exportVideo({ tl, W, H, opts, audio, file, onProgress }) {
   const v = await pickVideo(W, H), a = audio && (await pickAudio());
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
@@ -50,22 +72,27 @@ export async function exportVideo({ tl, W, H, opts, audio, onProgress }) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d', { alpha: false });
   const total = Math.max(1, Math.ceil(tl.duration * FPS));
+  const pip = opts.mode === 'pip' && opts.video;
+  let reader = pip && file ? await frameReader(file, Array.from({ length: total }, (_, i) => at(tl, i / FPS).src)) : null;
   for (let i = 0; i < total; i++) {
     const t = i / FPS, { sign, src } = at(tl, t);
-    if (opts.mode === 'pip' && opts.video) await seek(opts.video, src);
+    let video = opts.video;
+    if (reader) { try { video = (await reader.next()) || video; } catch { reader = null; } }
+    if (pip && !reader) { video = opts.video; await seek(video, src); }
     if (sign?.letter < 0) {
       const el = opts.assets.clips.get(sign.word.clip)?.el;
       if (el?.tagName === 'VIDEO') await seek(el, Math.max(0, t - sign.t0));
     }
-    draw(ctx, W, H, tl, t, opts);
+    draw(ctx, W, H, tl, t, { ...opts, video });
     const frame = new VideoFrame(canvas, { timestamp: Math.round(t * 1e6), duration: 1e6 / FPS });
     enc.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
     frame.close();
-    while (enc.encodeQueueSize > 6 && !failure) await new Promise((r) => setTimeout(r, 4));
+    while (enc.encodeQueueSize > 8 && !failure) await drained(enc);
     if (failure) throw failure;
-    if (i % 5 === 0) { onProgress(i / total); await new Promise((r) => setTimeout(r)); }
+    if (i % 5 === 0) { onProgress(i / total); await breathe(); }
   }
   await enc.flush();
+  await reader?.close();
 
   if (a) {
     const ae = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error });
@@ -82,7 +109,7 @@ export async function exportVideo({ tl, W, H, opts, audio, onProgress }) {
       data.set(L.subarray(i, i + n)); data.set(R.subarray(i, i + n), n);
       const ad = new AudioData({ format: 'f32-planar', sampleRate: RATE, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i / RATE) * 1e6), data });
       ae.encode(ad); ad.close();
-      while (ae.encodeQueueSize > 50 && !failure) await new Promise((res) => setTimeout(res, 4));
+      while (ae.encodeQueueSize > 50 && !failure) await drained(ae);
       if (failure) throw failure;
     }
     await ae.flush();

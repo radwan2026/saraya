@@ -1,6 +1,6 @@
 // رسم إطار واحد: المعاينة والتصدير يستخدمان الدالة نفسها.
 import { at } from './core.js';
-import { letterPose, motionPose } from './avatar.js';
+import { letterPose, motionPose, restPose } from './avatar.js';
 const FONT = 'Alexandria, "Segoe UI", Tahoma, sans-serif';
 
 function fit(ctx, text, weight, size, max) {
@@ -10,23 +10,35 @@ function fit(ctx, text, weight, size, max) {
 }
 function contain(ctx, src, sw, sh, x, y, w, h, cover) {
   const k = (cover ? Math.max : Math.min)(w / sw, h / sh);
-  ctx.drawImage(src, x + (w - sw * k) / 2, y + (h - sh * k) / 2, sw * k, sh * k);
+  const box = [x + (w - sw * k) / 2, y + (h - sh * k) / 2, sw * k, sh * k];
+  if (src.sample) src.sample.draw(ctx, ...box); else ctx.drawImage(src, ...box);
 }
-function wrap(ctx, text, max, lines) {
-  const out = ['']; 
+function wrap(ctx, text, max) {
+  const out = [''];
   for (const w of text.split(/\s+/)) {
     const next = out.at(-1) ? `${out.at(-1)} ${w}` : w;
     if (ctx.measureText(next).width > max && out.at(-1)) out.push(w); else out[out.length - 1] = next;
   }
-  if (out.length > lines) { out.length = lines; out[lines - 1] += '…'; }
   return out;
+}
+/** النص الطويل يُقسم صفحات تتوالى مع تقدّم الجملة، فلا يُحذف منه شيء. */
+function page(ctx, text, max, lines, piece, t) {
+  const all = wrap(ctx, text, max), n = Math.ceil(all.length / lines), end = piece.src1 > piece.src0 ? piece.src1 - piece.src0 : piece.t1 - piece.t0;
+  const i = Math.min(n - 1, Math.max(0, Math.floor(((t - piece.t0) / (end || 1)) * n)));
+  return all.slice(i * lines, (i + 1) * lines);
+}
+function caption(ctx, lines, cx, bottom, f) {
+  const h = f * 1.55, w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + f * 1.2, top = bottom - h * lines.length - f * 0.5;
+  ctx.fillStyle = '#000000c8'; ctx.beginPath(); ctx.roundRect(cx - w / 2, top, w, bottom - top, f * 0.4); ctx.fill();
+  ctx.fillStyle = '#fff'; lines.forEach((l, i) => ctx.fillText(l, cx, top + f * 0.25 + h * (i + 0.5)));
 }
 
 function panel(ctx, assets, sign, t, x, y, s, still, who) {
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x, y, s, s, s * 0.08); ctx.clip();
   ctx.fillStyle = '#eef6f8'; ctx.fillRect(x, y, s, s);
-  if (!sign) contain(ctx, assets.mark, assets.mark.width, assets.mark.height, x + s * 0.2, y + s * 0.2, s * 0.6, s * 0.6);
+  if (!sign && who) { ctx.fillStyle = '#d8efef'; ctx.fillRect(x, y, s, s); ctx.translate(x, y); ctx.scale(s / 1000, s / 1000); restPose(ctx, who, still ? 1 : t); }
+  else if (!sign) contain(ctx, assets.mark, assets.mark.width, assets.mark.height, x + s * 0.2, y + s * 0.2, s * 0.6, s * 0.6);
   else if (who && (sign.letter >= 0 || assets.clips.get(sign.word.clip)?.motion)) {
     ctx.fillStyle = '#d8efef'; ctx.fillRect(x, y, s, s);
     ctx.translate(x, y); ctx.scale(s / 1000, s / 1000);
@@ -61,14 +73,18 @@ function chips(ctx, sign, cx, y, h, max) {
   });
 }
 
-export function draw(ctx, W, H, tl, t, { mode, side, assets, video, still, who }) {
-  const { piece, sign } = at(tl, t);
+export function draw(ctx, W, H, tl, t, { mode, side, assets, video, still, who, captions = true }) {
+  const { piece, sign, scene } = at(tl, t);
   ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (mode === 'pip' && video) {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     contain(ctx, video, video.videoWidth, video.videoHeight, 0, 0, W, H);
-    if (!piece?.signs.length) return;
-    const s = Math.min(W * 0.4, H * 0.42), m = s * 0.07, x = side === 'right' ? W - s - m : m, y = H - s * 1.36 - m;
+    const s = Math.min(W * 0.4, H * 0.42), m = s * 0.07, f = Math.max(H * 0.026, Math.min(W * 0.04, H * 0.05));
+    ctx.font = `600 ${f}px ${FONT}`;
+    if (captions && scene) caption(ctx, wrap(ctx, scene.text, W * 0.84).slice(0, 3), W / 2, m + f * 0.5 + wrap(ctx, scene.text, W * 0.84).slice(0, 3).length * f * 1.55, f);
+    if (captions && piece?.text) caption(ctx, page(ctx, piece.text, W - s - m * 3 - f * 1.2, 3, piece, t), side === 'right' ? (W - s - m) / 2 : (W + s + m) / 2, H - m, f);
+    if (!tl.pieces.some((p) => p.signs.length)) return;
+    const x = side === 'right' ? W - s - m : m, y = H - s * 1.36 - m;
     ctx.fillStyle = '#043f69'; ctx.beginPath(); ctx.roundRect(x, y, s, s * 1.36, s * 0.09); ctx.fill();
     panel(ctx, assets, sign, t, x + s * 0.03, y + s * 0.03, s * 0.94, still, who);
     if (sign) {
@@ -90,9 +106,9 @@ export function draw(ctx, W, H, tl, t, { mode, side, assets, video, still, who }
     ctx.fillText(sign.word.text, cx, y0 + u * (wide ? 0.1 : 0.2));
     chips(ctx, sign, cx, y0 + u * (wide ? 0.21 : 0.35), Math.min(u * 0.16, W * 0.085), max);
   }
-  if (piece?.text && !green) {
-    const f = Math.min(W, H) * 0.036;
-    ctx.fillStyle = '#d5f1f0'; ctx.font = `400 ${f}px ${FONT}`;
-    wrap(ctx, piece.text, max, 3).forEach((l, i) => ctx.fillText(l, cx, y0 + u * (wide ? 0.42 : 0.66) + i * f * 1.6));
+  if (captions && piece?.text && !green) {
+    const f = Math.min(W, H) * 0.044;
+    ctx.fillStyle = '#eefafa'; ctx.font = `600 ${f}px ${FONT}`;
+    page(ctx, piece.text, max, 3, piece, t).forEach((l, i) => ctx.fillText(l, cx, y0 + u * (wide ? 0.42 : 0.66) + i * f * 1.6));
   }
 }

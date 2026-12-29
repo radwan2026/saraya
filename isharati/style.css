@@ -47,6 +47,7 @@ progress{width:100%;accent-color:var(--teal);margin-top:12px}
 .clip i[data-e=a]{left:-2px}.clip i[data-e=b]{right:-2px}
 #lines{position:absolute;inset:90px 0 0}
 #lines span{position:absolute;height:38px;padding:5px 8px;border-radius:8px;background:var(--teal);color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;touch-action:none;cursor:grab;direction:rtl;border-inline-end:2px solid var(--soft)}
+#lines .scene{background:#7a4a12}
 #head{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#ff5a4f;pointer-events:none}
 .insert{grid-template-columns:minmax(0,1fr) auto;align-items:end}.insert output{font-weight:600;display:inline-block}
 .dict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;padding-block:40px}

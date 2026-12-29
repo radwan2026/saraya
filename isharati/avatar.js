@@ -104,6 +104,14 @@ export function letterPose(ctx, who, img, sign, t, p, sway) {
   quad([c, d, n, m], NAVY); quad([a, b, d, c], TEAL);
 }
 
+/** وقفة الانتظار بين الإشارات. */
+export function restPose(ctx, who, t) {
+  const y = 560 + Math.sin(t * 1.6) * 3, L = [660, y], R = [340, y];
+  torso(ctx, L, R, 500);
+  sleeve(ctx, R, [292, 800], [330, 1090]); sleeve(ctx, L, [708, 800], [670, 1090]);
+  head(ctx, who, 500, y - 320, 1, {}, t);
+}
+
 const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 function hand(ctx, h) {
   const size = Math.max(Math.hypot(h[5][0] - h[17][0], h[5][1] - h[17][1]), Math.hypot(h[0][0] - h[9][0], h[0][1] - h[9][1]) * 0.62), w = size * 0.33;
