@@ -90,9 +90,22 @@
       <label>فيديو أو صورة الإشارة <input id="clip" type="file" accept="video/*,image/*" required></label>
       <button class="strong">إضافة إلى القاموس</button>
     </form>
+    <div class="row tools">
+      <button id="many" type="button">رفع عدة إشارات</button>
+      <button id="backup" type="button">حفظ القاموس في ملف</button>
+    </div>
+    <p class="hint">للرفع دفعة واحدة، سمِّ كل مقطع بكلمته، مثل: شكرا.mp4، أو ارفع ملف ZIP.</p>
+    <input id="manyFiles" type="file" multiple accept="video/*,image/*,.zip" hidden><input id="pick" type="file" accept="video/*,image/*" hidden>
     <p class="status" id="dictStatus" role="status"></p>
   </div>
   <ul id="terms"></ul>
+</section>
+
+<section class="starter">
+  <div class="head"><h2>الحياة اليومية: أول 50 إشارة ليبية</h2><output id="starterCount">0 من 50</output></div>
+  <progress id="starterBar" max="50" value="0" aria-label="ما أُضيف من القائمة"></progress>
+  <p>اضغط كلمة وارفع مقطع إشارتها، من 2 إلى 4 ثوانٍ بخلفية سادة تظهر فيها اليدان والوجه. الكلمات الصغيرة مرادفات تُعرض بالإشارة نفسها، فاعرضها على شخص أصم ليبي قبل اعتمادها.</p>
+  <div id="starter"></div>
 </section>
 
 <section class="abc">

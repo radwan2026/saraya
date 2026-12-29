@@ -2,6 +2,8 @@ import { LETTERS, wordKey, parseScript, buildTimeline, at, stamp, toOutput } fro
 import { draw } from './render.js';
 import { exportVideo, seek } from './export.js';
 import { createEditor } from './editor.js';
+import { STARTER, termFromFile, withAliases } from './starter.js';
+import { makeZip, readZip } from './zip.js';
 
 const $ = (id) => document.getElementById(id);
 const ctx = $('view').getContext('2d');
@@ -156,7 +158,7 @@ async function listen() {
 async function run() {
   stop(); busy = true; $('export').disabled = true; $('bar').hidden = false; $('result').hidden = true;
   say('exportStatus', 'نصدّر الفيديو. أبقِ هذه الصفحة مفتوحة.');
-  const [W, H] = size(), locked = [...document.querySelectorAll('.work select,.work input,.work textarea,.dict button,.dict input,.edit button,.edit input,#letters button,#clear,#seek')].filter((e) => !e.disabled);
+  const [W, H] = size(), locked = [...document.querySelectorAll('.work select,.work input,.work textarea,.dict button,.dict input,.edit button,.edit input,.starter button,#letters button,#clear,#seek')].filter((e) => !e.disabled);
   locked.forEach((e) => { e.disabled = true; });
   try {
     const { blob, silent } = await exportVideo({ tl, W, H, opts: { ...options(), still: false }, audio: media.audio, onProgress: (p) => { $('bar').value = p; } });
@@ -166,18 +168,20 @@ async function run() {
   } catch (e) { say('exportStatus', `تعذّر التصدير: ${e.message}`); }
   busy = false; locked.forEach((e) => { e.disabled = false; }); $('bar').hidden = true; rebuild();
 }
-async function save() {
-  const filename = 'isharati.mp4';
+async function download(filename, data) {
   try {
     if (window.claude?.use) {
       const d = await window.claude.use('downloads');
-      if (!d) return say('exportStatus', 'الحفظ غير متاح في هذا العرض. اضغط مطولاً على الفيديو لحفظه.');
-      await d.save({ filename, data: saved });
+      if (!d) return false;
+      await d.save({ filename, data });
     } else {
-      const a = document.createElement('a'); a.href = $('out').src; a.download = filename; a.click();
+      const a = document.createElement('a'), url = URL.createObjectURL(data);
+      a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
-  } catch { say('exportStatus', 'لم يكتمل الحفظ. اضغط «حفظ الفيديو» مرة أخرى.'); }
+    return true;
+  } catch { return false; }
 }
+const save = async () => { if (!(await download('isharati.mp4', saved))) say('exportStatus', 'لم يكتمل الحفظ. حاول مرة أخرى، أو اضغط مطولاً على الفيديو لحفظه.'); };
 
 // ---------- القاموس ----------
 const db = new Promise((ok) => {
@@ -188,31 +192,82 @@ const db = new Promise((ok) => {
   } catch { ok(null); }
 });
 const store = async (mode, fn) => { const d = await db; if (!d) return null; return new Promise((ok, no) => { const r = fn(d.transaction('signs', mode).objectStore('signs')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
+const signs = new Map();
 async function addClip({ key, term, blob }) {
   let el, dur;
   if (blob.type.startsWith('image/')) { el = await load(URL.createObjectURL(blob)); dur = 1.5; }
-  else { el = await makeVideo(blob); dur = Math.min(el.duration, 15); }
-  assets.clips.set(key, { term, el, dur });
+  else { el = await makeVideo(blob); if (!el.videoWidth) throw new Error('بلا صورة'); dur = Math.min(el.duration, 15); }
+  signs.set(key, { term, el, dur, blob });
 }
+const TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const EXT = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/** يضيف مجموعة إشارات ويحفظها، ثم يلخّص ما نجح وما لم ينجح. */
+async function addMany(items, unnamed = []) {
+  if (busy) return;
+  stop();
+  const ok = [], bad = [];
+  let kept = true;
+  for (const { key, term, blob } of items) {
+    say('dictStatus', `نضيف ${ok.length + bad.length + 1} من ${items.length}…`);
+    try {
+      await addClip({ key, term, blob }); ok.push(term);
+      if ((await store('readwrite', (o) => o.put({ key, term, blob })).catch(() => null)) == null) kept = false;
+    } catch { bad.push(term); }
+  }
+  const out = [];
+  if (ok.length) out.push(ok.length > 5 ? `أُضيفت ${ok.length} إشارة` : `أُضيفت: ${ok.join('، ')}`);
+  if (ok.length && !kept) out.push('المتصفح لم يسمح بالحفظ الدائم، فاحفظ القاموس في ملف قبل الإغلاق');
+  if (bad.length) out.push(`تعذّر فتح: ${bad.join('، ')}. جرّب MP4 أو JPG`);
+  if (unnamed.length) out.push(`سمِّ هذه الملفات بالكلمة العربية ثم أعد رفعها: ${unnamed.join('، ')}`);
+  say('dictStatus', out.length ? `${out.join('. ')}.` : 'لم نجد إشارات في الملفات.');
+  listTerms(); rebuild();
+}
+async function addFiles(files) {
+  const items = [], unnamed = [];
+  const take = (name, blob) => {
+    const type = TYPES[name.split('.').pop().toLowerCase()], t = termFromFile(name);
+    if (type && t) items.push({ ...t, blob: blob.slice(0, blob.size, type) }); else unnamed.push(name.split('/').pop());
+  };
+  try {
+    for (const f of files) {
+      if (/\.zip$/i.test(f.name)) (await readZip(f)).forEach((z) => take(z.name, z.blob)); else take(f.name, f);
+    }
+  } catch (e) { return say('dictStatus', `${e.message}.`); }
+  await addMany(items, unnamed);
+}
+async function backup() {
+  if (!signs.size) return say('dictStatus', 'القاموس فارغ. أضف إشارة أولاً.');
+  say('dictStatus', 'نجهّز الملف…');
+  const zip = await makeZip([...signs.values()].map((c) => ({ name: `${c.term}.${EXT[c.blob.type] || 'mp4'}`, blob: c.blob })));
+  say('dictStatus', (await download('isharati-dictionary.zip', zip)) ? `حُفظ القاموس، وفيه ${signs.size} إشارة. افتحه على أي جهاز بزر «رفع عدة إشارات».` : 'لم يكتمل حفظ الملف. حاول مرة أخرى.');
+}
+let target = null;
 function listTerms() {
-  $('terms').replaceChildren(...(assets.clips.size ? [...assets.clips].map(([key, c]) => {
-    const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span');
-    s.textContent = c.term; b.textContent = 'حذف'; b.type = 'button'; b.ariaLabel = `حذف ${c.term}`;
-    b.onclick = async () => { assets.clips.delete(key); await store('readwrite', (o) => o.delete(key)); listTerms(); rebuild(); };
-    li.append(s, b); return li;
-  }) : [Object.assign(document.createElement('li'), { className: 'empty', textContent: 'لا توجد كلمات بعد. ابدأ بالكلمات التي تتكرر في محتواك، مثل: مرحبا، شكراً.' })]));
+  assets.clips = withAliases(signs);
+  const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const all = STARTER.flatMap((g) => g.words), done = all.filter((w) => signs.has(w.key)).length;
+  say('starterCount', `${done} من ${all.length}`); $('starterBar').max = all.length; $('starterBar').value = done;
+  $('starter').replaceChildren(...STARTER.map((g) => make('div', {}, make('h3', { textContent: g.group }), make('div', { className: 'row' }, ...g.words.map((w) => {
+    const has = signs.has(w.key);
+    return make('button', { type: 'button', className: has ? 'done' : '', ariaLabel: `${w.term}، ${has ? 'مضافة، اضغط لاستبدالها' : 'اضغط لإضافة إشارتها'}`, onclick: () => { target = w; $('pick').click(); } },
+      make('b', { textContent: has ? `✓ ${w.term}` : w.term }), ...(w.alts.length ? [make('small', { textContent: w.alts.join('، ') })] : []));
+  })))));
+  $('terms').replaceChildren(...(signs.size ? [...signs].map(([key, c]) => make('li', {}, make('span', { textContent: c.term }), make('button', {
+    type: 'button', textContent: 'حذف', ariaLabel: `حذف ${c.term}`,
+    onclick: async () => { stop(); signs.delete(key); await store('readwrite', (o) => o.delete(key)).catch(() => {}); listTerms(); rebuild(); },
+  }))) : [make('li', { className: 'empty', textContent: 'لا توجد إشارات بعد. ابدأ من قائمة الحياة اليومية في الأسفل.' })]));
 }
+$('pick').onchange = async () => { const f = $('pick').files[0], w = target; $('pick').value = ''; if (f && w) await addMany([{ key: w.key, term: w.term, blob: f }]); };
+$('many').onclick = () => $('manyFiles').click();
+$('manyFiles').onchange = async () => { const f = [...$('manyFiles').files]; $('manyFiles').value = ''; await addFiles(f); };
+$('backup').onclick = backup;
 $('dictForm').onsubmit = async (e) => {
   e.preventDefault();
   const term = $('term').value.trim(), key = wordKey(term), blob = $('clip').files[0];
   if (!key || !blob) return say('dictStatus', 'اكتب الكلمة بحروف واضحة واختر ملفاً.');
   if (key.split(' ').length > 4) return say('dictStatus', 'العبارة حتى أربع كلمات.');
-  try {
-    await addClip({ key, term, blob });
-    const kept = await store('readwrite', (o) => o.put({ key, term, blob })).then((r) => r != null).catch(() => false);
-    say('dictStatus', kept ? `أُضيفت «${term}».` : `أُضيفت «${term}» لهذه الجلسة فقط، فالمتصفح لم يسمح بحفظها.`);
-    $('dictForm').reset(); listTerms(); rebuild();
-  } catch { say('dictStatus', 'تعذّر فتح الملف. جرّب MP4 أو JPG.'); }
+  await addMany([{ key, term, blob }]); $('dictForm').reset();
 };
 
 // ---------- الربط ----------

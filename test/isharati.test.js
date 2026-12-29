@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { LETTERS, spell, toWords, numberWords, parseScript, buildTimeline, at, wordKey, stamp, splitCut, trimCut, toOutput } from '../isharati/core.js';
+import { STARTER, termFromFile, withAliases } from '../isharati/starter.js';
+import { makeZip, readZip } from '../isharati/zip.js';
 
 const signs = (w) => spell(w).letters.map((l) => l.sign);
 
@@ -66,4 +68,30 @@ test('القص: جملة موزعة على مقطعين تُشار مرة واح
   const cuts = [{ a: 0, b: 2 }, { a: 5, b: 10 }];
   assert.equal(trimCut(cuts, 1, 'a', 1, 10)[1].a, 2);
   assert.equal(trimCut(cuts, 0, 'b', -4, 10)[0].b, 0.1);
+});
+test('قائمة الحياة اليومية: 50 كلمة بلا مفاتيح مكررة', () => {
+  const words = STARTER.flatMap((g) => g.words), keys = words.flatMap((w) => w.keys);
+  assert.equal(words.length, 50);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.every((k) => k.split(' ').length <= 4));
+});
+test('المرادف الليبي يستخدم إشارة كلمته، والإشارة الخاصة تتقدم', () => {
+  const a = { dur: 1 }, b = { dur: 2 };
+  let d = withAliases(new Map([[wordKey('كيف حالك'), a]]));
+  assert.deepEqual(toWords('شن حالك اليوم', d).words.map((w) => !!w.clip), [true, false]);
+  d = withAliases(new Map([[wordKey('كيف حالك'), a], [wordKey('شن حالك'), b]]));
+  assert.equal(d.get(wordKey('شن حالك')), b);
+});
+test('أسماء الملفات', () => {
+  assert.equal(termFromFile('شُكراً_2.mp4').term, 'شكرا');
+  assert.equal(termFromFile('a/وين.mov').term, 'أين');
+  assert.equal(termFromFile('سيارة (1).mp4').term, 'سيارة');
+  assert.equal(termFromFile('IMG_1234.mov'), null);
+});
+test('ZIP ذهاباً وإياباً بأسماء عربية', async () => {
+  const z = await makeZip([{ name: 'شكرا.mp4', blob: new Blob(['abc']) }, { name: 'نعم.jpg', blob: new Blob(['xy']) }]);
+  const r = await readZip(z);
+  assert.deepEqual(r.map((f) => f.name), ['شكرا.mp4', 'نعم.jpg']);
+  assert.equal(await r[1].blob.text(), 'xy');
+  await assert.rejects(readZip(new Blob(['nope'])));
 });
