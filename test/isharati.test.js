@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { LETTERS, spell, toWords, numberWords, parseScript, buildTimeline, at, wordKey, stamp, splitCut, trimCut, toOutput } from '../isharati/core.js';
 import { STARTER, termFromFile, withAliases } from '../isharati/starter.js';
+import { WRIST, frameAt } from '../isharati/avatar.js';
+import { fillGaps, normalize } from '../isharati/motion.js';
 import { makeZip, readZip } from '../isharati/zip.js';
 
 const signs = (w) => spell(w).letters.map((l) => l.sign);
@@ -94,4 +96,16 @@ test('ZIP ذهاباً وإياباً بأسماء عربية', async () => {
   assert.deepEqual(r.map((f) => f.name), ['شكرا.mp4', 'نعم.jpg']);
   assert.equal(await r[1].blob.text(), 'xy');
   await assert.rejects(readZip(new Blob(['nope'])));
+});
+test('الشخصية: لكل حرف يد ومعصم', () => {
+  for (const f of Object.values(LETTERS)) { assert.equal(WRIST[f]?.length, 5, f); assert.ok(existsSync(new URL(`../isharati/hands/${f}.png`, import.meta.url)), f); }
+});
+test('الحركة: الفجوة القصيرة تُملأ والطويلة تبقى، والاستيفاء بين الإطارات', () => {
+  assert.deepEqual(fillGaps([[[0, 0]], null, [[2, 4]]])[1], [[1, 2]]);
+  assert.equal(fillGaps([[[0, 0]], ...Array(9).fill(null), [[2, 4]]])[3], null);
+  assert.equal(fillGaps([null, [[1, 1]]])[0], null);
+  const fr = (x) => ({ p: [[x, 0, 0]], l: x ? [[x, 0, 0]] : null, r: null, f: [0, 0, 0, 1] });
+  const f = frameAt({ fps: 10, frames: [fr(0), fr(1)] }, 0.05);
+  assert.equal(f.p[0][0], 0.5); assert.equal(f.r, null);
+  assert.equal(normalize([{ pose: null }], 15), null);
 });

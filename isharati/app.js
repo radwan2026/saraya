@@ -3,12 +3,13 @@ import { draw } from './render.js';
 import { exportVideo, seek } from './export.js';
 import { createEditor } from './editor.js';
 import { STARTER, termFromFile, withAliases } from './starter.js';
+import { capture } from './motion.js';
 import { makeZip, readZip } from './zip.js';
 
 const $ = (id) => document.getElementById(id);
 const ctx = $('view').getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const assets = { letters: {}, clips: new Map(), mark: null };
+const assets = { letters: {}, hands: {}, clips: new Map(), mark: null };
 const media = { file: null, audio: null, video: null, url: null, duration: 0 };
 let editor, tl, now = 0, playing = false, busy = false, source = null, audioCtx = null, saved = null;
 
@@ -21,7 +22,7 @@ function size() {
   const k = Math.min(1, 1280 / Math.max(media.video.videoWidth, media.video.videoHeight));
   return [media.video.videoWidth, media.video.videoHeight].map((n) => Math.max(2, Math.round((n * k) / 2) * 2));
 }
-const options = () => ({ mode: $('mode').value, side: $('side').value, assets, video: media.video, still });
+const options = () => ({ mode: $('mode').value, side: $('side').value, assets, video: media.video, still, who: $('who').value });
 function rebuild() {
   tl = buildTimeline(parseScript($('script').value), { rate: +$('rate').value, duration: media.duration, dict: assets.clips, cuts: media.duration ? editor.cuts : null });
   const [W, H] = size();
@@ -193,11 +194,11 @@ const db = new Promise((ok) => {
 });
 const store = async (mode, fn) => { const d = await db; if (!d) return null; return new Promise((ok, no) => { const r = fn(d.transaction('signs', mode).objectStore('signs')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
 const signs = new Map();
-async function addClip({ key, term, blob }) {
+async function addClip({ key, term, blob, motion }) {
   let el, dur;
   if (blob.type.startsWith('image/')) { el = await load(URL.createObjectURL(blob)); dur = 1.5; }
   else { el = await makeVideo(blob); if (!el.videoWidth) throw new Error('بلا صورة'); dur = Math.min(el.duration, 15); }
-  signs.set(key, { term, el, dur, blob });
+  signs.set(key, { term, el, dur, blob, motion });
 }
 const TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const EXT = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -242,9 +243,28 @@ async function backup() {
   const zip = await makeZip([...signs.values()].map((c) => ({ name: `${c.term}.${EXT[c.blob.type] || 'mp4'}`, blob: c.blob })));
   say('dictStatus', (await download('isharati-dictionary.zip', zip)) ? `حُفظ القاموس، وفيه ${signs.size} إشارة. افتحه على أي جهاز بزر «رفع عدة إشارات».` : 'لم يكتمل حفظ الملف. حاول مرة أخرى.');
 }
+const waiting = () => [...signs].filter(([, c]) => !c.motion);
+function moveBox() {
+  const n = waiting().length;
+  $('moveBox').hidden = !$('who').value || !n;
+  if (n) say('moveStatus', `${n === 1 ? 'إشارة واحدة' : `${n} إشارات`} في القاموس تظهر بمقطعها الأصلي. حوّلها لتؤديها الشخصية.`);
+}
+async function convert() {
+  if (busy) return;
+  stop(); busy = true; $('move').disabled = $('export').disabled = true;
+  const bad = [], list = waiting();
+  for (const [i, [key, c]] of list.entries()) {
+    try {
+      c.motion = await capture(c.el, c.dur, (m) => say('moveStatus', `${c.term} (${i + 1} من ${list.length}): ${m}`));
+      await store('readwrite', (o) => o.put({ key, term: c.term, blob: c.blob, motion: c.motion })).catch(() => {});
+    } catch (e) { bad.push(`${c.term}: ${e.message}`); if (e.cause) break; }
+  }
+  busy = false; $('move').disabled = false; assets.clips = withAliases(signs); moveBox(); rebuild();
+  if (bad.length) say('moveStatus', `${bad.join('. ')}. ستظهر بمقطعها الأصلي.`);
+}
 let target = null;
 function listTerms() {
-  assets.clips = withAliases(signs);
+  assets.clips = withAliases(signs); moveBox();
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const all = STARTER.flatMap((g) => g.words), done = all.filter((w) => signs.has(w.key)).length;
   say('starterCount', `${done} من ${all.length}`); $('starterBar').max = all.length; $('starterBar').value = done;
@@ -258,6 +278,7 @@ function listTerms() {
     onclick: async () => { stop(); signs.delete(key); await store('readwrite', (o) => o.delete(key)).catch(() => {}); listTerms(); rebuild(); },
   }))) : [make('li', { className: 'empty', textContent: 'لا توجد إشارات بعد. ابدأ من قائمة الحياة اليومية في الأسفل.' })]));
 }
+$('move').onclick = convert; $('who').oninput = () => { stop(); moveBox(); rebuild(); };
 $('pick').onchange = async () => { const f = $('pick').files[0], w = target; $('pick').value = ''; if (f && w) await addMany([{ key: w.key, term: w.term, blob: f }]); };
 $('many').onclick = () => $('manyFiles').click();
 $('manyFiles').onchange = async () => { const f = [...$('manyFiles').files]; $('manyFiles').value = ''; await addFiles(f); };
@@ -298,7 +319,7 @@ editor = createEditor({
 try { $('script').value = localStorage.getItem('isharati-text') || $('script').value; } catch { /* غير متاح */ }
 $('export').disabled = true;
 assets.mark = await load('mark.png');
-await Promise.all(Object.values(LETTERS).map(async (f) => { assets.letters[f] = await load(`letters/${f}.jpg`); }));
+await Promise.all(Object.values(LETTERS).map(async (f) => { [assets.letters[f], assets.hands[f]] = await Promise.all([load(`letters/${f}.jpg`), load(`hands/${f}.png`)]); }));
 for (const row of (await store('readonly', (o) => o.getAll()).catch(() => null)) || []) await addClip(row).catch(() => {});
 listTerms();
 await Promise.race([document.fonts.load('700 40px Alexandria', 'ا'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});

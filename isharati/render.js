@@ -1,5 +1,6 @@
 // رسم إطار واحد: المعاينة والتصدير يستخدمان الدالة نفسها.
 import { at } from './core.js';
+import { letterPose, motionPose } from './avatar.js';
 const FONT = 'Alexandria, "Segoe UI", Tahoma, sans-serif';
 
 function fit(ctx, text, weight, size, max) {
@@ -21,12 +22,20 @@ function wrap(ctx, text, max, lines) {
   return out;
 }
 
-function panel(ctx, assets, sign, t, x, y, s, still) {
+function panel(ctx, assets, sign, t, x, y, s, still, who) {
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x, y, s, s, s * 0.08); ctx.clip();
   ctx.fillStyle = '#eef6f8'; ctx.fillRect(x, y, s, s);
   if (!sign) contain(ctx, assets.mark, assets.mark.width, assets.mark.height, x + s * 0.2, y + s * 0.2, s * 0.6, s * 0.6);
-  else if (sign.letter < 0) {
+  else if (who && (sign.letter >= 0 || assets.clips.get(sign.word.clip)?.motion)) {
+    ctx.fillStyle = '#d8efef'; ctx.fillRect(x, y, s, s);
+    ctx.translate(x, y); ctx.scale(s / 1000, s / 1000);
+    if (sign.letter < 0) motionPose(ctx, who, assets.clips.get(sign.word.clip).motion, Math.max(0, t - sign.t0));
+    else {
+      const l = sign.word.letters[sign.letter], age = Math.max(0, t - sign.t0);
+      letterPose(ctx, who, assets.hands[l.sign], l.sign, still ? 1 : t, still ? 1 : Math.min(1, age / 0.14), l.sign === 'reh' && !still ? Math.sin(age * 12) * 22 : 0);
+    }
+  } else if (sign.letter < 0) {
     const el = assets.clips.get(sign.word.clip)?.el;
     if (el) contain(ctx, el, el.videoWidth || el.naturalWidth, el.videoHeight || el.naturalHeight, x, y, s, s);
   } else {
@@ -52,7 +61,7 @@ function chips(ctx, sign, cx, y, h, max) {
   });
 }
 
-export function draw(ctx, W, H, tl, t, { mode, side, assets, video, still }) {
+export function draw(ctx, W, H, tl, t, { mode, side, assets, video, still, who }) {
   const { piece, sign } = at(tl, t);
   ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (mode === 'pip' && video) {
@@ -61,7 +70,7 @@ export function draw(ctx, W, H, tl, t, { mode, side, assets, video, still }) {
     if (!piece?.signs.length) return;
     const s = Math.min(W * 0.4, H * 0.42), m = s * 0.07, x = side === 'right' ? W - s - m : m, y = H - s * 1.36 - m;
     ctx.fillStyle = '#043f69'; ctx.beginPath(); ctx.roundRect(x, y, s, s * 1.36, s * 0.09); ctx.fill();
-    panel(ctx, assets, sign, t, x + s * 0.03, y + s * 0.03, s * 0.94, still);
+    panel(ctx, assets, sign, t, x + s * 0.03, y + s * 0.03, s * 0.94, still, who);
     if (sign) {
       ctx.fillStyle = '#fff'; fit(ctx, sign.word.text, 700, s * 0.13, s * 0.9); ctx.fillText(sign.word.text, x + s / 2, y + s * 1.08);
       chips(ctx, sign, x + s / 2, y + s * 1.18, s * 0.13, s * 0.92);
@@ -73,7 +82,7 @@ export function draw(ctx, W, H, tl, t, { mode, side, assets, video, still }) {
   if (!green) { ctx.fillStyle = '#0a7f80'; if (H > W) ctx.fillRect(0, 0, W, H * 0.33); else ctx.fillRect(W * 0.72, 0, W * 0.28, H); }
   const wide = W > H, s = wide ? H * 0.8 : Math.min(W * 0.86, H * 0.6);
   const px = wide ? W - s - H * 0.1 : (W - s) / 2, py = wide ? H * 0.1 : H * 0.075;
-  panel(ctx, assets, sign, t, px, py, s, still);
+  panel(ctx, assets, sign, t, px, py, s, still, who);
   const cx = wide ? px / 2 : W / 2, max = wide ? px * 0.84 : W * 0.88, y0 = wide ? H * 0.3 : py + s, u = wide ? H : (H - y0);
   if (green) { ctx.fillStyle = '#043f69'; ctx.beginPath(); ctx.roundRect(cx - max / 2 - 10, y0 + u * (wide ? 0 : 0.06), max + 20, u * (wide ? 0.36 : 0.5), 24); ctx.fill(); }
   if (sign) {
