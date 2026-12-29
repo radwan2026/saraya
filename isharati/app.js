@@ -2,7 +2,7 @@ import { LETTERS, wordKey, parseScript, buildTimeline, at, stamp, toOutput, form
 import { draw } from './render.js';
 import { exportVideo, seek } from './export.js';
 import { createEditor } from './editor.js';
-import { STARTER, termFromFile, withAliases } from './starter.js';
+import { LISTS, termFromFile, withAliases } from './starter.js';
 import { capture } from './motion.js';
 import { helper, gloss, scenes, reason } from './understand.js';
 import { makeZip, readZip } from './zip.js';
@@ -301,13 +301,15 @@ async function convert() {
   busy = false; $('move').disabled = false; assets.clips = withAliases(signs); moveBox(); rebuild();
   if (bad.length) say('moveStatus', `${bad.join('. ')}. ستظهر بمقطعها الأصلي.`);
 }
-let target = null;
+let target = null, listNo = 0;
 function listTerms() {
   assets.clips = withAliases(signs); moveBox();
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-  const all = STARTER.flatMap((g) => g.words), done = all.filter((w) => signs.has(w.key)).length;
-  say('starterCount', `${done} من ${all.length}`); $('starterBar').max = all.length; $('starterBar').value = done;
-  $('starter').replaceChildren(...STARTER.map((g) => make('div', {}, make('h3', { textContent: g.group }), make('div', { className: 'row' }, ...g.words.map((w) => {
+  const count = (l) => { const w = l.groups.flatMap((g) => g.words); return [w.filter((x) => signs.has(x.key)).length, w.length]; };
+  $('lists').replaceChildren(...LISTS.map((l, i) => { const [d, n] = count(l), b = make('button', { type: 'button', className: i === listNo ? 'on' : '', textContent: `${l.title} ${d}/${n}`, onclick: () => { listNo = i; listTerms(); $('lists').children[i].focus(); } }); b.setAttribute('aria-pressed', i === listNo); return b; }));
+  const [done, size] = count(LISTS[listNo]);
+  say('starterCount', `${done} من ${size}`); $('starterBar').max = size; $('starterBar').value = done;
+  $('starter').replaceChildren(...LISTS[listNo].groups.map((g) => make('div', {}, make('h3', { textContent: g.group }), make('div', { className: 'row' }, ...g.words.map((w) => {
     const has = signs.has(w.key);
     return make('button', { type: 'button', className: has ? 'done' : '', ariaLabel: `${w.term}، ${has ? 'مضافة، اضغط لاستبدالها' : 'اضغط لإضافة إشارتها'}`, onclick: () => { target = w; $('pick').click(); } },
       make('b', { textContent: has ? `✓ ${w.term}` : w.term }), ...(w.alts.length ? [make('small', { textContent: w.alts.join('، ') })] : []));
@@ -315,7 +317,7 @@ function listTerms() {
   $('terms').replaceChildren(...(signs.size ? [...signs].map(([key, c]) => make('li', {}, make('span', { textContent: c.term }), make('button', {
     type: 'button', textContent: 'حذف', ariaLabel: `حذف ${c.term}`,
     onclick: async () => { stop(); signs.delete(key); await store('readwrite', (o) => o.delete(key)).catch(() => {}); listTerms(); rebuild(); },
-  }))) : [make('li', { className: 'empty', textContent: 'لا توجد إشارات بعد. ابدأ من قائمة الحياة اليومية في الأسفل.' })]));
+  }))) : [make('li', { className: 'empty', textContent: 'لا توجد إشارات بعد. ابدأ من قوائم الكلمات في الأسفل.' })]));
 }
 $('move').onclick = convert; $('who').oninput = () => { stop(); moveBox(); rebuild(); };
 $('pick').onchange = async () => { const f = $('pick').files[0], w = target; $('pick').value = ''; if (f && w) await addMany([{ key: w.key, term: w.term, blob: f }]); };

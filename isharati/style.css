@@ -59,6 +59,7 @@ li.empty{min-height:180px;justify-content:center;text-align:center}
 .starter{background:var(--soft);padding-block:40px}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.head output{font-size:24px;font-weight:700;direction:rtl}
 .starter progress{margin:0 0 14px;height:14px}
+#lists button{font-weight:600}#lists .on{background:var(--navy);border-color:light-dark(var(--navy),#4fc3c1);color:#fff}
 #starter{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 32px;margin-top:20px}
 h3{font-size:17px;margin:0 0 8px}
 #starter button{text-align:start;line-height:1.5}#starter small{display:block;font-size:13px}

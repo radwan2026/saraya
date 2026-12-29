@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { LETTERS, spell, toWords, numberWords, parseScript, buildTimeline, at, wordKey, stamp, splitCut, trimCut, toOutput, formatLine, fitWords } from '../isharati/core.js';
-import { STARTER, termFromFile, withAliases } from '../isharati/starter.js';
+import { LETTERS, spell, toWords, numberWords, parseScript, buildTimeline, at, wordKey, stamp, splitCut, trimCut, toOutput, formatLine, fitWords, lookup } from '../isharati/core.js';
+import { LISTS, termFromFile, withAliases } from '../isharati/starter.js';
 import { WRIST, frameAt } from '../isharati/avatar.js';
 import { fillGaps, normalize } from '../isharati/motion.js';
 import { makeZip, readZip } from '../isharati/zip.js';
@@ -71,9 +71,9 @@ test('القص: جملة موزعة على مقطعين تُشار مرة واح
   assert.equal(trimCut(cuts, 1, 'a', 1, 10)[1].a, 2);
   assert.equal(trimCut(cuts, 0, 'b', -4, 10)[0].b, 0.1);
 });
-test('قائمة الحياة اليومية: 50 كلمة بلا مفاتيح مكررة', () => {
-  const words = STARTER.flatMap((g) => g.words), keys = words.flatMap((w) => w.keys);
-  assert.equal(words.length, 50);
+test('القائمتان: 50 كلمة في كل منهما بلا مفاتيح مكررة', () => {
+  for (const l of LISTS) assert.equal(l.groups.flatMap((g) => g.words).length, 50, l.title);
+  const words = LISTS.flatMap((l) => l.groups).flatMap((g) => g.words), keys = words.flatMap((w) => w.keys);
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(keys.every((k) => k.split(' ').length <= 4));
 });
@@ -128,4 +128,12 @@ test('المشاهد تظهر بجانب الكلام، وتصير هي النص
   assert.equal(at(tl, 3).scene.text, 'منبر'); assert.equal(at(tl, 9).scene, null);
   const only = buildTimeline([sc], { duration: 20, hold: false });
   assert.equal(only.pieces[1].text, 'منبر'); assert.equal(only.pieces[1].signs[0].word.text, 'إمام');
+});
+test('الحروف المتصلة بالكلمة لا تمنع إشارتها', () => {
+  const d = withAliases(new Map(['صلاة', 'صبر', 'مسجد', 'الله', 'الدين', 'سيارة'].map((t) => [wordKey(t), { dur: 1 }])));
+  for (const [w, t] of [['والصلاة', 'الصلاة'], ['بالصبر', 'الصبر'], ['للمسجد', 'المسجد'], ['وبالله', 'الله'], ['وصبر', 'صبر'], ['السيارة', 'سيارة'], ['لله', 'لله']]) assert.equal(lookup(w, d), wordKey(t), w);
+  // «والدين» كلمة معروفة لم تُصوَّر، فلا تصير «الدين».
+  assert.equal(lookup('والدين', d), null);
+  for (const w of ['أمام', 'كبير', 'صابر', 'وصل']) assert.equal(lookup(w, d), null, w);
+  assert.equal(toWords('صلى الله عليه وسلم', withAliases(new Map([[wordKey('صلى الله عليه وسلم'), { dur: 2 }]]))).words.length, 1);
 });

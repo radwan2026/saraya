@@ -39,16 +39,27 @@ export function spell(word) {
 
 const digits = (s) => s.replace(/[٠-٩۰-۹]/g, (d) => d.charCodeAt(0) & 15);
 
+/** يجد الكلمة في القاموس ولو اتصلت بها و ف ب ك ل ال: «وبالصبر» ← «الصبر» أو «صبر». */
+export function lookup(word, dict) {
+  const key = wordKey(word);
+  if (dict.has(key)) return key;
+  if (dict.known?.has(key)) return null;
+  const m = key.match(/^([وف]?)([بكل]?)(.*)$/), tries = [];
+  const cut = (n) => { const rest = key.slice(n); if (n) tries.push(rest); if (rest.startsWith('لل')) tries.push(`ال${rest.slice(2)}`, rest.slice(2)); if (rest.startsWith('ال')) tries.push(rest.slice(2)); };
+  cut(0); if (m[1]) cut(1); if (m[2]) cut(m[1].length + 1);
+  return tries.find((t) => t.length >= 3 && dict.has(t)) ?? null;
+}
+
 /** يحوّل جملة إلى كلمات. dict: خريطة wordKey ← { dur }، والأولوية لأطول عبارة مطابقة. */
 export function toWords(text, dict = new Map()) {
   const raw = digits(clean(text)).replace(/\d+/g, (d) => (d.length <= 6 ? ` ${numberWords(+d)} ` : ` ${[...d].map((x) => ONES[+x]).join(' ')} `))
     .split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
   const words = [], skipped = [];
   for (let i = 0; i < raw.length;) {
-    let hit = 0;
-    for (let n = Math.min(4, raw.length - i); n && !hit; n--) if (dict.has(wordKey(raw.slice(i, i + n).join(' ')))) hit = n;
+    let hit = 0, key = null;
+    for (let n = Math.min(4, raw.length - i); n && !hit; n--) { key = lookup(raw.slice(i, i + n).join(' '), dict); if (key) hit = n; }
     if (hit) {
-      const t = raw.slice(i, i + hit).join(' '), key = wordKey(t);
+      const t = raw.slice(i, i + hit).join(' ');
       words.push({ text: t, clip: key, dur: dict.get(key).dur });
       i += hit;
     } else {
