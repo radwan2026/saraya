@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>منصة إشاراتي</title>
+<meta name="claude:search" content="أداة عربية تحوّل النص أو الصوت أو الفيديو إلى تهجئة بالأصابع من لغة الإشارة العربية وتصدّرها فيديو MP4. يكتب المستخدم نصاً أو يرفع ملفاً، يراجع الجمل، يعاين الإشارات، يقص المقاطع على شريط مونتاج، ويضيف إشارات كلماته إلى قاموس خاص. Isharati, Arabic sign language fingerspelling video maker. كحلي وتركوازي على أبيض.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="mark.png" alt="" width="66" height="61">
+  <div><h1>منصة إشاراتي</h1><p>حوّل النص والصوت والفيديو إلى إشارة، ثم صدّرها فيديو.</p></div>
+</header>
+
+<main>
+  <section class="stage" aria-label="المعاينة">
+    <canvas id="view" width="720" height="1280"></canvas>
+    <div class="transport">
+      <button id="play" type="button">تشغيل</button>
+      <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="موضع المعاينة">
+      <output id="clock">0:00.0</output>
+    </div>
+  </section>
+
+  <section class="work">
+    <h2>المحتوى</h2>
+    <label class="drop" id="drop" for="file">
+      <b id="fileName">ارفع فيديو MP4 أو ملفاً صوتياً</b>
+      <span id="fileHint">أو اكتب النص مباشرة في الأسفل. يقبل أيضاً ملفات الترجمة SRT.</span>
+      <input id="file" type="file" accept="video/*,audio/*,.srt,.vtt,.txt">
+    </label>
+    <div class="row" id="mediaRow" hidden>
+      <button id="listen" type="button" class="strong">تفريغ الكلام إلى نص</button>
+      <button id="clear" type="button">إزالة الملف</button>
+    </div>
+    <p class="status" id="asrStatus" role="status"></p>
+
+    <label for="script">النص، كل جملة في سطر</label>
+    <textarea id="script" rows="6" dir="rtl">السلام عليكم
+أهلا بكم في منصة إشاراتي</textarea>
+    <p class="status" id="note" role="status"></p>
+
+    <h2>شكل الفيديو</h2>
+    <div class="fields">
+      <label>العرض
+        <select id="mode"><option value="full">المترجم وحده</option><option value="pip" disabled>فوق الفيديو الأصلي</option><option value="green">خلفية خضراء للمونتاج</option></select></label>
+      <label>المقاس
+        <select id="size"><option value="720x1280">طولي 9:16</option><option value="1280x720">عرضي 16:9</option><option value="1080x1080">مربع 1:1</option></select></label>
+      <label>موضع المترجم
+        <select id="side"><option value="right">أسفل اليمين</option><option value="left">أسفل اليسار</option></select></label>
+      <label>سرعة التهجئة: <span id="rateOut">3</span> حروف في الثانية
+        <input id="rate" type="range" min="1" max="6" step="0.5" value="3"></label>
+    </div>
+
+    <button id="export" type="button" class="export">تصدير فيديو MP4</button>
+    <progress id="bar" max="1" value="0" hidden></progress>
+    <p class="status" id="exportStatus" role="status"></p>
+    <div id="result" hidden><video id="out" controls playsinline></video><button id="save" type="button" class="strong">حفظ الفيديو</button></div>
+  </section>
+</main>
+
+<section class="edit" id="edit" hidden>
+  <h2>المونتاج</h2>
+  <div class="row">
+    <button id="split" type="button">قص عند المؤشر</button>
+    <button id="del" type="button">حذف المقطع المحدد</button>
+    <button id="undo" type="button">تراجع</button>
+    <button id="redo" type="button">إعادة</button>
+    <button id="reset" type="button">استعادة الأصل</button>
+    <label class="zoom">تكبير <input id="zoom" type="range" min="1" max="12" step="0.5" value="1"></label>
+  </div>
+  <div class="scroll" id="tlScroll" dir="ltr" tabindex="0" aria-label="شريط المونتاج">
+    <div class="tl" id="tl"><canvas id="wave" height="84"></canvas><div id="clips"></div><div id="lines"></div><div id="head"></div></div>
+  </div>
+  <p class="status" id="editNote" role="status">اضغط على الشريط لتحريك المؤشر، واسحب طرفي المقطع لتقصيره. اسحب جملة الإشارة لتغيير وقتها.</p>
+  <form id="insertForm" class="insert">
+    <label>إدراج إشارة عند <output id="insertAt">0:00.0</output> <input id="insertText" required maxlength="200" autocomplete="off"></label>
+    <button class="strong">إدراج</button>
+  </form>
+</section>
+
+<section class="dict">
+  <div>
+    <h2>قاموس إشاراتك</h2>
+    <p>الكلمة الموجودة هنا تظهر بإشارتها الحقيقية بدل تهجئتها حرفاً حرفاً. صوّر الإشارة مع شخص أصم أو مترجم معتمد، ثم أضفها. تُحفظ في هذا المتصفح فقط.</p>
+    <form id="dictForm">
+      <label>الكلمة أو العبارة <input id="term" required maxlength="60" autocomplete="off"></label>
+      <label>فيديو أو صورة الإشارة <input id="clip" type="file" accept="video/*,image/*" required></label>
+      <button class="strong">إضافة إلى القاموس</button>
+    </form>
+    <p class="status" id="dictStatus" role="status"></p>
+  </div>
+  <ul id="terms"></ul>
+</section>
+
+<section class="abc">
+  <h2>الحروف المستخدمة في التهجئة</h2>
+  <p>اضغط حرفاً لإضافته إلى النص. الهمزات تُعرض بأقرب حرف: أ إ آ ء بإشارة الألف، وؤ بالواو، وئ وى بالياء.</p>
+  <div id="letters"></div>
+</section>
+
+<footer>تعرض المنصة الآن تهجئة بالأصابع، وهي جزء من لغة الإشارة وليست ترجمة كاملة لها. لا تعتمد عليها في محتوى طبي أو قانوني أو طارئ دون مترجم معتمد.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

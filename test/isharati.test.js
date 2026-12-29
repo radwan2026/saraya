@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { LETTERS, spell, toWords, numberWords, parseScript, buildTimeline, at, wordKey, stamp, splitCut, trimCut, toOutput } from '../isharati/core.js';
+
+const signs = (w) => spell(w).letters.map((l) => l.sign);
+
+test('كل حرف له صورة', () => {
+  assert.equal(Object.keys(LETTERS).length, 30);
+  for (const f of Object.values(LETTERS)) assert.ok(existsSync(new URL(`../isharati/letters/${f}.jpg`, import.meta.url)), f);
+});
+test('التهجئة: الهمزات والتشكيل ولام ألف', () => {
+  assert.deepEqual(signs('سَلَامٌ'), ['seen', 'lamalef', 'meem']);
+  assert.deepEqual(signs('الأب'), ['alef', 'lamalef', 'beh']);
+  assert.deepEqual(signs('مدرسة'), ['meem', 'dal', 'reh', 'seen', 'tehmarbuta']);
+  assert.deepEqual(signs('سؤال'), ['seen', 'waw', 'alef', 'lam']);
+});
+test('الأرقام تُكتب كلمات', () => {
+  assert.equal(numberWords(15), 'خمسة عشر');
+  assert.equal(numberWords(2026), 'ألفان وستة وعشرون');
+  assert.equal(numberWords(300), 'ثلاثمئة');
+  assert.deepEqual(toWords('٢٥').words.map((w) => w.text), ['خمسة', 'وعشرون']);
+});
+test('الكلمات اللاتينية يُبلَّغ عنها ولا تُحذف بصمت', () => {
+  assert.deepEqual(toWords('أحب Python').skipped, ['Python']);
+});
+test('القاموس يقدّم أطول عبارة', () => {
+  const dict = new Map([[wordKey('السلام عليكم'), { dur: 2 }], [wordKey('السلام'), { dur: 1 }]]);
+  const { words } = toWords('السلام عليكم يا أحمد', dict);
+  assert.equal(words[0].clip, wordKey('السلام عليكم'));
+  assert.equal(words[0].dur, 2);
+  assert.equal(words.length, 3);
+});
+test('قراءة الأوقات و SRT', () => {
+  assert.deepEqual(parseScript('0:03.5 مرحبا\nأهلا'), [{ start: 3.5, text: 'مرحبا' }, { start: null, text: 'أهلا' }]);
+  assert.deepEqual(parseScript('1\n00:01:02,500 --> 00:01:04,000\nمرحبا\nبكم\n\n2\n00:01:05,000 --> 00:01:06,000\nنعم'),
+    [{ start: 62.5, text: 'مرحبا بكم' }, { start: 65, text: 'نعم' }]);
+  assert.equal(stamp(59.97), '1:00.0');
+});
+test('الخط الزمني يوقف المصدر حتى تكتمل الإشارة ويغطي المصدر كله', () => {
+  const tl = buildTimeline([{ start: 1, text: 'مدرسة' }, { start: 2, text: 'باب' }], { rate: 2, duration: 10 });
+  assert.equal(tl.pieces.length, 3);
+  assert.equal(tl.pieces.reduce((a, p) => a + p.src1 - p.src0, 0), 10);
+  const p = tl.pieces[1];
+  assert.ok(p.t1 - p.t0 > 2.5);
+  assert.equal(at(tl, p.t1 - 0.01).src, 2);
+  for (let i = 1; i < tl.pieces.length; i++) assert.equal(tl.pieces[i].t0, tl.pieces[i - 1].t1);
+});
+test('نص بلا أوقات يُوزَّع على مدة المقطع، والنص الفارغ لا يكسر شيئاً', () => {
+  assert.equal(buildTimeline(parseScript('اب\nجد'), { duration: 8 }).pieces[1].src0, 4);
+  assert.deepEqual(at(buildTimeline([]), 0), {});
+});
+test('القص: المحذوف يختفي من الناتج ومعه جمله', () => {
+  let cuts = splitCut(splitCut([{ a: 0, b: 10 }], 3), 6);
+  assert.equal(cuts.length, 3);
+  cuts = cuts.filter((_, i) => i !== 1);
+  const tl = buildTimeline([{ start: 0, text: 'اب' }, { start: 4, text: 'محذوفة' }, { start: 5.5, text: 'باقية' }], { rate: 20, duration: 10, cuts });
+  assert.equal(tl.pieces.reduce((a, p) => a + p.src1 - p.src0, 0), 7);
+  assert.deepEqual(tl.pieces.map((p) => p.text), ['اب', 'باقية']);
+  assert.equal(toOutput(tl, 4), 3);
+  assert.equal(toOutput(tl, 7), 4);
+});
+test('القص: جملة موزعة على مقطعين تُشار مرة واحدة، والتقصير لا يتجاوز الجار', () => {
+  const tl = buildTimeline([{ start: 0, text: 'اب' }], { duration: 10, cuts: [{ a: 0, b: 2 }, { a: 5, b: 10 }] });
+  assert.deepEqual(tl.pieces.map((p) => p.signs.length), [2, 0]);
+  const cuts = [{ a: 0, b: 2 }, { a: 5, b: 10 }];
+  assert.equal(trimCut(cuts, 1, 'a', 1, 10)[1].a, 2);
+  assert.equal(trimCut(cuts, 0, 'b', -4, 10)[0].b, 0.1);
+});
