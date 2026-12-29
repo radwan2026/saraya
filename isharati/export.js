@@ -1,5 +1,5 @@
 // تصدير MP4 داخل المتصفح (WebCodecs): الملف لا يغادر جهاز المستخدم.
-import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
+import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.js';
 import { at } from './core.js';
 import { draw } from './render.js';
 
@@ -11,7 +11,7 @@ const drained = (enc) => new Promise((ok) => { enc.addEventListener('dequeue', o
 /** يقرأ إطارات المصدر بالتتابع، وهو أسرع كثيراً من القفز داخل عنصر الفيديو. يعيد null إن لم يدعم المتصفح الصيغة. */
 async function frameReader(file, times) {
   try {
-    const { Input, BlobSource, ALL_FORMATS, VideoSampleSink } = await import('./vendor/mediabunny.min.mjs');
+    const { Input, BlobSource, ALL_FORMATS, VideoSampleSink } = await import('./vendor/mediabunny.min.js');
     const track = await new Input({ source: new BlobSource(file), formats: ALL_FORMATS }).getPrimaryVideoTrack();
     if (!track || !(await track.canDecode())) return null;
     const first = await track.getFirstTimestamp(), it = new VideoSampleSink(track).samplesAtTimestamps(times.map((t) => Math.max(t, first)));
